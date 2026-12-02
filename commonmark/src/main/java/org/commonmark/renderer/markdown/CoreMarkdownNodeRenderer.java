@@ -324,9 +324,10 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
     @Override
     public void visit(Emphasis emphasis) {
         String delimiter = emphasis.getOpeningDelimiter();
-        // Use delimiter that was parsed if available
-        if (delimiter == null) {
-            // When emphasis is nested, a different delimiter needs to be used
+        // Use delimiter that was parsed if available, but not if it would directly follow the same
+        // character (e.g. a literal "*" or an adjacent emphasis). Writing it then would merge the
+        // delimiter runs and change the meaning, so a different delimiter needs to be used.
+        if (delimiter == null || writer.getLastChar() == delimiter.charAt(0)) {
             delimiter = writer.getLastChar() == '*' ? "_" : "*";
         }
         writer.raw(delimiter);

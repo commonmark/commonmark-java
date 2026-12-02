@@ -7,6 +7,7 @@ import java.util.Set;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.NodeRenderer;
+import org.commonmark.renderer.html.HtmlRenderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -273,6 +274,14 @@ public class MarkdownRendererTest {
     }
 
     @Test
+    public void testEmphasisDelimiterNextToSameLiteralCharacter() {
+        // When emphasis directly follows the same literal delimiter character (here a literal "*"),
+        // reusing the parsed delimiter would merge the delimiter runs and change the meaning on a
+        // re-parse. A different delimiter needs to be chosen so the Markdown round-trips.
+        assertStableRendering("*****Hello*world****\n");
+    }
+
+    @Test
     public void testLinks() {
         assertRoundTrip("[link](/uri)\n");
         assertRoundTrip("[link](/uri \"title\")\n");
@@ -409,6 +418,17 @@ public class MarkdownRendererTest {
     private void assertRoundTrip(String input) {
         String rendered = parseAndRender(input);
         assertThat(rendered).isEqualTo(input);
+    }
+
+    // Checks that rendering to Markdown and parsing it again produces the same HTML, i.e. that the
+    // Markdown round-trip preserves the meaning even if the rendered Markdown differs from the
+    // input.
+    private void assertStableRendering(String input) {
+        HtmlRenderer htmlRenderer = HtmlRenderer.builder().build();
+        String expectedHtml = htmlRenderer.render(parse(input));
+        String markdown = parseAndRender(input);
+        String actualHtml = htmlRenderer.render(parse(markdown));
+        assertThat(actualHtml).isEqualTo(expectedHtml);
     }
 
     private String parseAndRender(String source) {
