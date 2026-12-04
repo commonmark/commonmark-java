@@ -116,15 +116,15 @@ public class LinkReferenceDefinitionParser {
     }
 
     List<SourceSpan> removeLines(int lines) {
-        var removedSpans =
-                Collections.unmodifiableList(
-                        new ArrayList<>(
-                                sourceSpans.subList(
-                                        Math.max(sourceSpans.size() - lines, 0),
-                                        sourceSpans.size())));
         var l = paragraphLines.getLines();
-        paragraphLines = SourceLines.of(l.subList(0, Math.max(l.size() - lines, 0)));
-        removeLast(lines, sourceSpans);
+        int removedLineCount = Math.min(lines, l.size());
+        int removedSpanCount =
+                Math.min(removedLineCount, sourceSpans.size() - referenceSourceSpanCount);
+        var removedSpanView =
+                sourceSpans.subList(sourceSpans.size() - removedSpanCount, sourceSpans.size());
+        var removedSpans = Collections.unmodifiableList(new ArrayList<>(removedSpanView));
+        paragraphLines = SourceLines.of(l.subList(0, l.size() - removedLineCount));
+        removedSpanView.clear();
         return removedSpans;
     }
 
@@ -306,16 +306,6 @@ public class LinkReferenceDefinitionParser {
         referenceValid = false;
         destination = null;
         title = null;
-    }
-
-    private static <T> void removeLast(int n, List<T> list) {
-        if (n >= list.size()) {
-            list.clear();
-        } else {
-            for (int i = 0; i < n; i++) {
-                list.remove(list.size() - 1);
-            }
-        }
     }
 
     enum State {
