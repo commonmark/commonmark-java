@@ -358,7 +358,7 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
 
     @Override
     public void visit(HardLineBreak hardLineBreak) {
-        writer.raw("  ");
+        writer.raw(writer.isAtLineStart() ? "\\" : "  ");
         writer.line();
     }
 
