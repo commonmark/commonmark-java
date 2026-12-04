@@ -9,6 +9,7 @@ public class MarkdownWriterTest {
 
     private static final CharMatcher STAR = c -> c == '*';
     private static final CharMatcher NEWLINE = c -> c == '\n';
+    private static final CharMatcher CARRIAGE_RETURN = c -> c == '\r';
     private static final CharMatcher PIPE = c -> c == '|';
 
     @Test
@@ -26,6 +27,12 @@ public class MarkdownWriterTest {
     public void testTextEscapingNewline() {
         assertThat(text("a\nb\nc", NEWLINE)).isEqualTo("a&#10;b&#10;c");
         assertThat(text("\n", NEWLINE)).isEqualTo("&#10;");
+    }
+
+    @Test
+    public void testTextEscapingCarriageReturn() {
+        assertThat(text("a\rb\rc", CARRIAGE_RETURN)).isEqualTo("a&#13;b&#13;c");
+        assertThat(text("\r", CARRIAGE_RETURN)).isEqualTo("&#13;");
     }
 
     @Test

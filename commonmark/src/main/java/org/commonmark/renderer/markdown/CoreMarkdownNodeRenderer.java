@@ -26,11 +26,20 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
     private final AsciiMatcher textEscape;
     private final CharMatcher textEscapeInHeading;
     private final CharMatcher linkDestinationNeedsAngleBrackets =
-            AsciiMatcher.builder().c(' ').c('(').c(')').c('<').c('>').c('\n').c('\\').build();
+            AsciiMatcher.builder()
+                    .c(' ')
+                    .c('(')
+                    .c(')')
+                    .c('<')
+                    .c('>')
+                    .c('\n')
+                    .c('\r')
+                    .c('\\')
+                    .build();
     private final CharMatcher linkDestinationEscape =
-            AsciiMatcher.builder().c('<').c('>').c('\n').c('\\').c('&').build();
+            AsciiMatcher.builder().c('<').c('>').c('\n').c('\r').c('\\').c('&').build();
     private final CharMatcher linkTitleEscapeInQuotes =
-            AsciiMatcher.builder().c('"').c('\n').c('\\').c('&').build();
+            AsciiMatcher.builder().c('"').c('\n').c('\r').c('\\').c('&').build();
 
     private final Pattern orderedListMarkerPattern = Pattern.compile("^([0-9]{1,9})([.)])");
 
@@ -49,7 +58,7 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
 
         textEscape =
                 AsciiMatcher.builder()
-                        .anyOf("[]<>`*_&\n\\")
+                        .anyOf("[]<>`*_&\n\r\\")
                         .anyOf(context.getSpecialCharacters())
                         .build();
         textEscapeInHeading = AsciiMatcher.builder(textEscape).anyOf("#").build();

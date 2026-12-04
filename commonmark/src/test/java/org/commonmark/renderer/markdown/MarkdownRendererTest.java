@@ -228,6 +228,7 @@ public class MarkdownRendererTest {
         assertRoundTrip("&#9;foo\n");
         assertRoundTrip("&#32;   foo\n");
         assertRoundTrip("foo&#10;&#10;bar\n");
+        assertRoundTrip("foo&#13;&#13;bar\n");
     }
 
     @Test
@@ -285,6 +286,8 @@ public class MarkdownRendererTest {
         assertRoundTrip("[link](/uri \"tes\\\\\")\n");
         assertRoundTrip("[link](/url \"test&#10;&#10;\")\n");
         assertRoundTrip("[link](</url&#10;&#10;>)\n");
+        assertRoundTrip("[link](/url \"test&#13;&#13;\")\n");
+        assertRoundTrip("[link](</url&#13;&#13;>)\n");
     }
 
     @Test
@@ -297,6 +300,8 @@ public class MarkdownRendererTest {
         assertRoundTrip("![a](<b\\>c>)\n");
         assertRoundTrip("![a](<b\\\\\\>c>)\n");
         assertRoundTrip("![a](/uri \"foo \\\" bar\")\n");
+        assertRoundTrip("![link](/url \"test&#13;&#13;\")\n");
+        assertRoundTrip("![link](</url&#13;&#13;>)\n");
     }
 
     @ParameterizedTest
