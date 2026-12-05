@@ -361,6 +361,9 @@ public class MarkdownRendererTest {
     @Test
     public void testHardLineBreaks() {
         assertRoundTrip("foo  \nbar\n");
+        assertRoundTrip("foo  \n\\\nbar\n");
+        assertRoundTrip("\\\nfoo\n");
+        assertRoundTrip("- foo  \n  \\\n  bar\n");
     }
 
     @Test
