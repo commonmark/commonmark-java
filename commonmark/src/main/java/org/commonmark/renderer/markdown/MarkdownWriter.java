@@ -247,8 +247,10 @@ public class MarkdownWriter {
 
     private void appendEscaped(char c) throws IOException {
         if (c == '\n') {
-            // Can't escape this with \, use numeric character reference
+            // Can't escape these with \, use numeric character reference
             buffer.append("&#10;");
+        } else if (c == '\r') {
+            buffer.append("&#13;");
         } else {
             buffer.append('\\');
             buffer.append(c);
