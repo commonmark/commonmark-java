@@ -458,6 +458,33 @@ public class TablesTest extends RenderingTestCase {
     }
 
     @Test
+    public void trailingPipeWhitespaceAfterHeader() {
+        // No leading pipe: the space after the last pipe must not count as an extra cell
+        assertRendering(
+                """
+                Abc | Def |\s
+                --- | ---
+                1 | 2
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Abc</th>
+                <th>Def</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                <td>1</td>
+                <td>2</td>
+                </tr>
+                </tbody>
+                </table>
+                """);
+    }
+
+    @Test
     public void pipesOnOutsideZeroLengthHeaders() {
         // This is literally what someone has done IRL - it helped to expose
         // an issue with parsing the last header cell correctly
