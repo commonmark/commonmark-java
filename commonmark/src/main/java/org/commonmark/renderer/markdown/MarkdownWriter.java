@@ -7,7 +7,7 @@ import org.commonmark.text.CharMatcher;
 /** Writer for Markdown (CommonMark) text. */
 public class MarkdownWriter {
 
-    private final Appendable buffer;
+    private Appendable buffer;
     private final String lineSeparator;
 
     private int blockSeparator = 0;
@@ -150,6 +150,34 @@ public class MarkdownWriter {
      */
     public boolean isAtLineStart() {
         return atLineStart;
+    }
+
+    /**
+     * Temporarily capture output rendered inside {@code action} into a {@link String} without
+     * affecting the current output buffer, pending block separator, or line-start state.
+     *
+     * @param action rendering callback that writes to this writer
+     * @return the rendered string
+     */
+    public String capture(Runnable action) {
+        StringBuilder captured = new StringBuilder();
+        Appendable savedBuffer = this.buffer;
+        int savedBlockSeparator = this.blockSeparator;
+        char savedLastChar = this.lastChar;
+        boolean savedAtLineStart = this.atLineStart;
+        this.buffer = captured;
+        this.blockSeparator = 0;
+        this.lastChar = ' ';
+        this.atLineStart = false;
+        try {
+            action.run();
+        } finally {
+            this.buffer = savedBuffer;
+            this.blockSeparator = savedBlockSeparator;
+            this.lastChar = savedLastChar;
+            this.atLineStart = savedAtLineStart;
+        }
+        return captured.toString();
     }
 
     private void write(String s, CharMatcher escape) {
