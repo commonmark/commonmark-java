@@ -2,6 +2,7 @@ package org.commonmark.ext.gfm.tables;
 
 import java.util.Collections;
 import java.util.Set;
+import java.util.function.Function;
 import org.commonmark.Extension;
 import org.commonmark.ext.gfm.tables.internal.TableBlockParser;
 import org.commonmark.ext.gfm.tables.internal.TableHtmlNodeRenderer;
@@ -37,9 +38,13 @@ public class TablesExtension
     public static final int DEFAULT_MAX_CELLS = 1_000_000;
 
     private final Integer maxCells;
+    private final boolean alignColumns;
+    private final Function<String, Integer> columnWidthCalculator;
 
     private TablesExtension(Builder builder) {
         this.maxCells = builder.maxCells;
+        this.alignColumns = builder.alignColumns;
+        this.columnWidthCalculator = builder.columnWidthCalculator;
     }
 
     public static Extension create() {
@@ -74,7 +79,8 @@ public class TablesExtension
                 new MarkdownNodeRendererFactory() {
                     @Override
                     public NodeRenderer create(MarkdownNodeRendererContext context) {
-                        return new TableMarkdownNodeRenderer(context);
+                        return new TableMarkdownNodeRenderer(
+                                context, alignColumns, columnWidthCalculator);
                     }
 
                     @Override
@@ -87,6 +93,8 @@ public class TablesExtension
     public static class Builder {
 
         private Integer maxCells = DEFAULT_MAX_CELLS;
+        private boolean alignColumns;
+        private Function<String, Integer> columnWidthCalculator;
 
         /**
          * Set the maximum number of cells that are parsed for a single table; if more cells are
@@ -97,6 +105,38 @@ public class TablesExtension
          */
         public Builder maxCells(Integer maxCells) {
             this.maxCells = maxCells;
+            return this;
+        }
+
+        /**
+         * Whether to visually align columns when rendering tables to Markdown with {@link
+         * MarkdownRenderer} (default is {@code false}).
+         *
+         * <p>When enabled, rendered cells are padded with spaces and surrounded by single spaces
+         * ({@code | cell |}) so that column pipes align vertically across the header, delimiter,
+         * and body rows.
+         *
+         * @param alignColumns {@code true} to align table columns visually
+         * @return {@code this}
+         */
+        public Builder alignColumns(boolean alignColumns) {
+            this.alignColumns = alignColumns;
+            return this;
+        }
+
+        /**
+         * Set a custom function to compute the display width (in columns) of a rendered table cell
+         * when {@link #alignColumns(boolean)} is enabled.
+         *
+         * <p>By default (or when {@code null}), grapheme clusters are counted via {@link
+         * java.text.BreakIterator}, treating each grapheme cluster as width 1. Consumers needing
+         * East Asian wide character support (e.g. using ICU4J) can override width calculation here.
+         *
+         * @param columnWidthCalculator function mapping rendered cell text to display width
+         * @return {@code this}
+         */
+        public Builder columnWidthCalculator(Function<String, Integer> columnWidthCalculator) {
+            this.columnWidthCalculator = columnWidthCalculator;
             return this;
         }
 

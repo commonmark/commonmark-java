@@ -57,6 +57,23 @@ public class MarkdownWriterTest {
         assertThat(writer.isAtLineStart()).isTrue();
     }
 
+    @Test
+    public void testCapturePreservesState() {
+        StringBuilder sb = new StringBuilder();
+        MarkdownWriter writer = new MarkdownWriter(sb);
+        writer.raw("before");
+        writer.block();
+        String captured =
+                writer.capture(
+                        () -> {
+                            assertThat(writer.isAtLineStart()).isFalse();
+                            writer.raw("inside");
+                        });
+        assertThat(captured).isEqualTo("inside");
+        writer.raw("after");
+        assertThat(sb.toString()).isEqualTo("before\n\nafter");
+    }
+
     private static String text(String s, CharMatcher escape) {
         StringBuilder sb = new StringBuilder();
         MarkdownWriter writer = new MarkdownWriter(sb);
