@@ -303,6 +303,14 @@ public class TableBlockParser extends AbstractBlockParser {
             if (paragraphLines.isEmpty()) {
                 return BlockStart.none();
             }
+            // Parsing.CODE_BLOCK_INDENT
+            if (state.getIndent() >= 4) {
+                return BlockStart.none();
+            }
+            // A line like "- | -" is a bullet list item, which can interrupt a paragraph
+            if (startsBulletListItem(state)) {
+                return BlockStart.none();
+            }
             var previousLine = paragraphLines.get(paragraphLines.size() - 1).getContent();
             if (Characters.find('|', previousLine, 0) != -1) {
                 SourceLine line = state.getLine();
@@ -323,6 +331,13 @@ public class TableBlockParser extends AbstractBlockParser {
                 }
             }
             return BlockStart.none();
+        }
+
+        private static boolean startsBulletListItem(ParserState state) {
+            CharSequence line = state.getLine().getContent();
+            int index = state.getNextNonSpaceIndex();
+            // "-" is the only list marker a separator can start with
+            return line.charAt(index) == '-' && Characters.isSpaceOrTab(line, index + 1);
         }
     }
 

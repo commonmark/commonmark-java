@@ -354,6 +354,62 @@ public class TablesTest extends RenderingTestCase {
     }
 
     @Test
+    public void separatorCanNotStartBulletListItem() {
+        assertRendering(
+                """
+                a | b
+                - | -
+                1 | 2
+                """,
+                """
+                <p>a | b</p>
+                <ul>
+                <li>| -
+                1 | 2</li>
+                </ul>
+                """);
+        assertRendering(
+                """
+                a | b
+                 - | -
+                1 | 2
+                """,
+                """
+                <p>a | b</p>
+                <ul>
+                <li>| -
+                1 | 2</li>
+                </ul>
+                """);
+    }
+
+    @Test
+    public void separatorCanNotBeIndentedFourSpaces() {
+        assertRendering(
+                """
+                a | b
+                    - | -
+                1 | 2
+                """,
+                """
+                <p>a | b
+                - | -
+                1 | 2</p>
+                """);
+        assertRendering(
+                """
+                a | b
+                    --|--
+                1 | 2
+                """,
+                """
+                <p>a | b
+                --|--
+                1 | 2</p>
+                """);
+    }
+
+    @Test
     public void padding() {
         assertRendering(
                 """
