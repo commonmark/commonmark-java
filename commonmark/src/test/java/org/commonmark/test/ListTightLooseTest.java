@@ -210,7 +210,8 @@ public class ListTightLooseTest extends CoreRenderingTestCase {
                 * a
                 *
 
-                * c""",
+                * c
+                """,
                 """
                 <ul>
                 <li>

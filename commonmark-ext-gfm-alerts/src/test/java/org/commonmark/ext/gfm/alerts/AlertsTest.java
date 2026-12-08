@@ -633,7 +633,7 @@ public class AlertsTest extends RenderingTestCase {
                   >    > [!CAUTION]
                   >    >
                   >    > Deeply nested body
-                  """;
+                """;
         var expected =
                 """
                 <div class="markdown-alert markdown-alert-tip" data-alert-type="tip">

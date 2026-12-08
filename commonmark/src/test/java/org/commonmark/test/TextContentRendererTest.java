@@ -37,20 +37,23 @@ public class TextContentRendererTest {
                 foo foo
 
                 bar
-                bar""";
+                bar
+                """;
         assertCompact(
                 s,
                 """
                 foo foo
                 bar
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
                 foo foo
 
                 bar
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo foo bar bar");
     }
 
@@ -63,8 +66,9 @@ public class TextContentRendererTest {
                 Foo
                 """,
                 """
-                        Heading
-                        Foo""");
+                Heading
+                Foo\
+                """);
         assertSeparate(
                 """
                 # Heading
@@ -72,9 +76,10 @@ public class TextContentRendererTest {
                 Foo
                 """,
                 """
-                        Heading
+                Heading
 
-                        Foo""");
+                Foo\
+                """);
         assertStripped(
                 """
                 # Heading
@@ -110,7 +115,8 @@ public class TextContentRendererTest {
                 foo
                 foo
                 bar
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -118,7 +124,8 @@ public class TextContentRendererTest {
                 foo
                 bar
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo foo bar bar");
     }
 
@@ -140,7 +147,8 @@ public class TextContentRendererTest {
                 foo
                 «foo
                 bar»
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -149,7 +157,8 @@ public class TextContentRendererTest {
                 «foo
                 bar»
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo «foo bar» bar");
     }
 
@@ -180,14 +189,16 @@ public class TextContentRendererTest {
                 * foo
                 * bar
 
-                bar""";
+                bar
+                """;
         assertCompact(
                 s,
                 """
                 foo
                 * foo
                 * bar
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -196,7 +207,8 @@ public class TextContentRendererTest {
                 * foo
                 * bar
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo foo bar bar");
 
         s =
@@ -213,7 +225,8 @@ public class TextContentRendererTest {
                 foo
                 - foo
                 - bar
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -222,7 +235,8 @@ public class TextContentRendererTest {
                 - foo
                 - bar
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo foo bar bar");
 
         s =
@@ -239,7 +253,8 @@ public class TextContentRendererTest {
                 foo
                 1. foo
                 2. bar
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -248,7 +263,8 @@ public class TextContentRendererTest {
                 1. foo
                 2. bar
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo 1. foo 2. bar bar");
 
         s =
@@ -265,7 +281,8 @@ public class TextContentRendererTest {
                 foo
                 0) foo
                 1) bar
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -274,7 +291,8 @@ public class TextContentRendererTest {
 
                 1) bar
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo 0) foo 1) bar bar");
 
         s =
@@ -290,7 +308,8 @@ public class TextContentRendererTest {
                 bar
                 1. foo
                    1. bar
-                2. foo""");
+                2. foo\
+                """);
         assertSeparate(
                 s,
                 """
@@ -298,7 +317,8 @@ public class TextContentRendererTest {
 
                 1. foo
                    1. bar
-                2. foo""");
+                2. foo\
+                """);
         assertStripped(s, "bar 1. foo 1. bar 2. foo");
 
         s =
@@ -314,7 +334,8 @@ public class TextContentRendererTest {
                 bar
                 * foo
                   - bar
-                * foo""");
+                * foo\
+                """);
         assertSeparate(
                 s,
                 """
@@ -322,7 +343,8 @@ public class TextContentRendererTest {
 
                 * foo
                   - bar
-                * foo""");
+                * foo\
+                """);
         assertStripped(s, "bar foo bar foo");
 
         s =
@@ -340,7 +362,8 @@ public class TextContentRendererTest {
                 * foo
                   1. bar
                   2. bar
-                * foo""");
+                * foo\
+                """);
         assertSeparate(
                 s,
                 """
@@ -349,7 +372,8 @@ public class TextContentRendererTest {
                 * foo
                   1. bar
                   2. bar
-                * foo""");
+                * foo\
+                """);
         assertStripped(s, "bar foo 1. bar 2. bar foo");
 
         s =
@@ -367,7 +391,8 @@ public class TextContentRendererTest {
                 1. foo
                    * bar
                    * bar
-                2. foo""");
+                2. foo\
+                """);
         assertSeparate(
                 s,
                 """
@@ -376,7 +401,8 @@ public class TextContentRendererTest {
                 1. foo
                    * bar
                    * bar
-                2. foo""");
+                2. foo\
+                """);
         assertStripped(s, "bar 1. foo bar bar 2. foo");
 
         // For a loose list (not tight)
@@ -394,7 +420,8 @@ public class TextContentRendererTest {
                 """
                 foo
                 * bar
-                * baz""");
+                * baz\
+                """);
         // Separate preserves it
         assertSeparate(
                 s,
@@ -403,7 +430,8 @@ public class TextContentRendererTest {
 
                 * bar
 
-                * baz""");
+                * baz\
+                """);
         assertStripped(s, "foo bar baz");
     }
 
@@ -442,7 +470,8 @@ public class TextContentRendererTest {
                 foo
                 foo
                  bar
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -451,7 +480,8 @@ public class TextContentRendererTest {
                 foo
                  bar
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo foo bar bar");
     }
 
@@ -468,12 +498,14 @@ public class TextContentRendererTest {
                 s,
                 """
                 foo
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
                 foo
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo bar");
 
         s =
@@ -485,12 +517,14 @@ public class TextContentRendererTest {
                 s,
                 """
                 foo
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
                 foo
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo bar");
 
         s =
@@ -504,7 +538,8 @@ public class TextContentRendererTest {
                 """
                 foo
                 ***
-                bar""");
+                bar\
+                """);
         assertSeparate(
                 s,
                 """
@@ -512,7 +547,8 @@ public class TextContentRendererTest {
 
                 ***
 
-                bar""");
+                bar\
+                """);
         assertStripped(s, "foo bar");
     }
 
@@ -526,7 +562,8 @@ public class TextContentRendererTest {
                            foobar
                     </td>
                   </tr>
-                </table>""";
+                </table>\
+                """;
         assertCompact(html, html);
         assertSeparate(html, html);
 
@@ -540,14 +577,16 @@ public class TextContentRendererTest {
                 """
                 List:
                 1. 2) 3.\s
-                end""";
+                end\
+                """;
         assertCompact(s, s);
 
         var s2 =
                 """
                 1. A
                    1) B
-                      1. Test""";
+                      1. Test\
+                """;
         assertCompact(s2, s2);
     }
 

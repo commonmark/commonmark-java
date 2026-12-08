@@ -156,8 +156,9 @@ public class TableBlockParser extends AbstractBlockParser {
             // This row has a leading pipe - skip it
             cellStart = nonSpace + 1;
         }
-        // Strip whitespace from the end, with or without a leading pipe, so that "a | b | " ends with
-        // the pipe like "| a | b | " does. Keep the pipe itself or we could miss an empty ("||") cell.
+        // Strip whitespace from the end, with or without a leading pipe, so that "a | b | " ends
+        // with the pipe like "| a | b | " does. Keep the pipe itself or we could miss an empty
+        // ("||") cell.
         int cellEnd = Characters.skipSpaceTabBackwards(row, row.length() - 1, cellStart) + 1;
         List<SourceLine> cells = new ArrayList<>();
         StringBuilder sb = new StringBuilder();

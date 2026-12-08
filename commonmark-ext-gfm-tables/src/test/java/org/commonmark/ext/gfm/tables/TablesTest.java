@@ -1072,7 +1072,8 @@ public class TablesTest extends RenderingTestCase {
                 ||Alveolar|Bilabial
                 |:--|:-:|:-:
                 |**Plosive**|t, d|b
-                |**Tap**|ɾ|""",
+                |**Tap**|ɾ|
+                """,
                 """
                 <table>
                 <thead>
