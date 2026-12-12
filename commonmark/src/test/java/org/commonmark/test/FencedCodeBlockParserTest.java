@@ -115,6 +115,19 @@ public class FencedCodeBlockParserTest extends RenderingTestCase {
     }
 
     @Test
+    public void fenceIndentIsRemovedFromTabIndentedContent() {
+        // The tab is 4 columns wide, the fence indent removes 2 of them
+        assertRendering("  ```\n\tfoo\n  ```\n", "<pre><code>  foo\n</code></pre>\n");
+    }
+
+    @Test
+    public void fenceIndentIsRemovedAfterPartiallyConsumedTabInBlockQuote() {
+        assertRendering(
+                ">  ```\n>\t\tfoo\n>  ```\n",
+                "<blockquote>\n<pre><code> \tfoo\n</code></pre>\n</blockquote>\n");
+    }
+
+    @Test
     public void issue151() {
         assertRendering(
                 """
