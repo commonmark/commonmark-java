@@ -26,16 +26,7 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
     private final AsciiMatcher textEscape;
     private final CharMatcher textEscapeInHeading;
     private final CharMatcher linkDestinationNeedsAngleBrackets =
-            AsciiMatcher.builder()
-                    .c(' ')
-                    .c('(')
-                    .c(')')
-                    .c('<')
-                    .c('>')
-                    .c('\n')
-                    .c('\r')
-                    .c('\\')
-                    .build();
+            c -> Character.isISOControl(c) || " ()<>\\".indexOf(c) >= 0;
     private final CharMatcher linkDestinationEscape =
             AsciiMatcher.builder().c('<').c('>').c('\n').c('\r').c('\\').c('&').build();
     private final CharMatcher linkTitleEscapeInQuotes =
@@ -530,7 +521,8 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         visitChildren(node);
         writer.raw(']');
         writer.raw('(');
-        if (contains(destination, linkDestinationNeedsAngleBrackets)) {
+        if ((destination.isEmpty() && title != null)
+                || contains(destination, linkDestinationNeedsAngleBrackets)) {
             writer.raw('<');
             writer.text(destination, linkDestinationEscape);
             writer.raw('>');
