@@ -42,12 +42,12 @@ public class FencedCodeBlockParser extends AbstractBlockParser {
             // closing fence - we're at end of line, so we can finalize now
             return BlockContinue.finished();
         } else {
-            // skip optional spaces of fence indent
-            int i = block.getFenceIndent();
-            int length = line.length();
-            while (i > 0 && newIndex < length && line.charAt(newIndex) == ' ') {
-                newIndex++;
-                i--;
+            // Skip up to fence indent columns of indentation. Using a column (rather than an
+            // index) also handles tabs: a tab that is only partially consumed by the fence
+            // indent leaves the remaining columns as spaces in the content.
+            int columnsToSkip = Math.min(block.getFenceIndent(), state.getIndent());
+            if (columnsToSkip > 0) {
+                return BlockContinue.atColumn(state.getColumn() + columnsToSkip);
             }
         }
         return BlockContinue.atIndex(newIndex);
