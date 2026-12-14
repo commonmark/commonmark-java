@@ -402,6 +402,22 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
                         literal = literal.substring(1);
                         break;
                     }
+                case '+':
+                    {
+                        // Would be ambiguous with a bullet list marker, escape
+                        writer.raw("\\+");
+                        literal = literal.substring(1);
+                        break;
+                    }
+                case '~':
+                    {
+                        // Three or more would be ambiguous with a fenced code block, escape
+                        if (literal.startsWith("~~~")) {
+                            writer.raw("\\~");
+                            literal = literal.substring(1);
+                        }
+                        break;
+                    }
                 case '#':
                     {
                         // Would be ambiguous with an ATX heading, escape
