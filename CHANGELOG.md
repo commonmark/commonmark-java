@@ -14,7 +14,7 @@ with the exception that 0.x versions can break between minor versions.
   interrupt a table, like it can not interrupt a paragraph.
 - `MarkdownRenderer`: escape a `+` at the start of a line and a `~~~` at the start of
   a line in text, so they are not parsed as a bullet list or a fenced code block when
-  the output is parsed again.
+  the output is parsed again (#501).
 
 ## [0.33.0] - 2026-11-20
 ### Added
