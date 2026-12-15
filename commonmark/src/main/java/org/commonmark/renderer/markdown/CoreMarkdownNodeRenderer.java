@@ -291,12 +291,11 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         writer.writePrefix(spaces);
         writer.pushPrefix(repeat(" ", marker.length() + spaces.length()));
 
-        if (listItem.getFirstChild() == null) {
-            // Empty list item
-            writer.block();
-        } else {
-            visitChildren(listItem);
-        }
+        visitChildren(listItem);
+        // Also end the item if its children wrote nothing, e.g. for an empty item or an item with
+        // only a link reference definition (not rendered). Otherwise the next item's marker would
+        // end up on the same line.
+        writer.block();
 
         writer.popPrefix();
     }
