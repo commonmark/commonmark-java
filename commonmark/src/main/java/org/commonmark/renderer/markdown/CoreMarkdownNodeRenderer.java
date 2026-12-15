@@ -199,8 +199,21 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         }
 
         writer.raw(openingFence);
-        if (codeBlock.getInfo() != null) {
-            writer.raw(codeBlock.getInfo());
+        String info = codeBlock.getInfo();
+        if (info != null) {
+            String escaped =
+                    info.replace("&", "&amp;")
+                            .replace("\\", "\\\\")
+                            .replace("\n", "&#10;")
+                            .replace("\r", "&#13;");
+            if (fenceChar.equals("`")) {
+                // Backtick fences forbid even backslash-escaped backticks in the info string.
+                escaped = escaped.replace("`", "&#96;");
+            }
+            if (escaped.startsWith(fenceChar)) {
+                writer.raw(' ');
+            }
+            writer.raw(escaped);
         }
         writer.line();
         if (!literal.isEmpty()) {

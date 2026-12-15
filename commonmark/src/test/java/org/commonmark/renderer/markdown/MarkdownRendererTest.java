@@ -69,6 +69,27 @@ public class MarkdownRendererTest {
         assertRoundTrip("~~~\ntest\n~~~~~~\n");
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "```lang&#96;name",
+                "~~~ ~lang",
+                "~~~lang&amp;copy;",
+                "~~~lang&#92;!",
+                "~~~lang&#10;more"
+            })
+    public void testFencedCodeInfoRoundTrip(String fenceAndInfo) {
+        String fence = fenceAndInfo.substring(0, 3);
+        Node original = parse(fenceAndInfo + "\ncode\n" + fence + "\n\nafter\n");
+        Node reparsed = parse(render(original));
+        assertThat(reparsed.getFirstChild()).isInstanceOf(FencedCodeBlock.class);
+        var expected = (FencedCodeBlock) original.getFirstChild();
+        var actual = (FencedCodeBlock) reparsed.getFirstChild();
+        assertThat(actual.getInfo()).isEqualTo(expected.getInfo());
+        assertThat(actual.getLiteral()).isEqualTo(expected.getLiteral());
+        assertThat(actual.getNext()).isInstanceOf(Paragraph.class);
+    }
+
     @Test
     public void testFencedCodeBlocksFromAst() {
         var doc = new Document();
