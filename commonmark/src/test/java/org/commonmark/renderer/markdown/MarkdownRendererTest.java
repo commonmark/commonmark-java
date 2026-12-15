@@ -284,6 +284,10 @@ public class MarkdownRendererTest {
     public void testLinks() {
         assertRoundTrip("[link](/uri)\n");
         assertRoundTrip("[link](/uri \"title\")\n");
+        assertRoundTrip("[link](<> \"title\")\n");
+        assertRoundTrip("[link](</a\tb>)\n");
+        assertRoundTrip("[link](</a\u007fb>)\n");
+        assertRoundTrip("[link](</a\u0085b>)\n");
         assertRoundTrip("[link](</my uri>)\n");
         assertRoundTrip("[a](<b)c>)\n");
         assertRoundTrip("[a](<b(c>)\n");
@@ -301,6 +305,8 @@ public class MarkdownRendererTest {
     public void testImages() {
         assertRoundTrip("![link](/uri)\n");
         assertRoundTrip("![link](/uri \"title\")\n");
+        assertRoundTrip("![link](<> \"title\")\n");
+        assertRoundTrip("![link](</a\tb>)\n");
         assertRoundTrip("![link](</my uri>)\n");
         assertRoundTrip("![a](<b)c>)\n");
         assertRoundTrip("![a](<b(c>)\n");
