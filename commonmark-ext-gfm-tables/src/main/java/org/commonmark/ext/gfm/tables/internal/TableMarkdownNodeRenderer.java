@@ -94,13 +94,13 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
 
         writer.pushTight(true);
         for (List<RenderedCell> row : headRows) {
-            writeAlignedRow(row, alignments, colWidths);
+            writeAlignedRow(row, alignments, colWidths, numColumns);
         }
         if (!alignments.isEmpty()) {
             writeDelimiterRow(alignments, colWidths);
         }
         for (List<RenderedCell> row : bodyRows) {
-            writeAlignedRow(row, alignments, colWidths);
+            writeAlignedRow(row, alignments, colWidths, numColumns);
         }
         writer.popTight();
         writer.block();
@@ -127,8 +127,12 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
                     alignments.add(cell.getAlignment());
                 }
                 writer.pushRawEscape(pipe);
-                String text = writer.capture(() -> renderChildren(cell));
-                writer.popRawEscape();
+                String text;
+                try {
+                    text = writer.capture(() -> renderChildren(cell));
+                } finally {
+                    writer.popRawEscape();
+                }
                 int width = Math.max(0, columnWidthCalculator.apply(text));
                 cells.add(new RenderedCell(text, width));
             }
@@ -145,9 +149,12 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
     }
 
     private void writeAlignedRow(
-            List<RenderedCell> row, List<TableCell.Alignment> alignments, int[] colWidths) {
-        for (int c = 0; c < row.size(); c++) {
-            RenderedCell cell = row.get(c);
+            List<RenderedCell> row,
+            List<TableCell.Alignment> alignments,
+            int[] colWidths,
+            int numColumns) {
+        for (int c = 0; c < numColumns; c++) {
+            RenderedCell cell = c < row.size() ? row.get(c) : new RenderedCell("", 0);
             TableCell.Alignment alignment = c < alignments.size() ? alignments.get(c) : null;
             int pad = Math.max(0, colWidths[c] - cell.width);
             writer.raw("| ");

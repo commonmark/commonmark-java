@@ -1,6 +1,7 @@
 package org.commonmark.renderer.markdown;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.commonmark.text.CharMatcher;
 import org.junit.jupiter.api.Test;
@@ -72,6 +73,33 @@ public class MarkdownWriterTest {
         assertThat(captured).isEqualTo("inside");
         writer.raw("after");
         assertThat(sb.toString()).isEqualTo("before\n\nafter");
+    }
+
+    @Test
+    public void testCaptureRestoresStateOnExceptionAndRespectsRawEscape() {
+        StringBuilder sb = new StringBuilder();
+        MarkdownWriter writer = new MarkdownWriter(sb);
+        writer.raw("start");
+        writer.block();
+        writer.pushRawEscape(PIPE);
+
+        String escaped = writer.capture(() -> writer.raw("a|b"));
+        assertThat(escaped).isEqualTo("a\\|b");
+
+        assertThatThrownBy(
+                        () ->
+                                writer.capture(
+                                        () -> {
+                                            writer.raw("partial");
+                                            throw new IllegalStateException("boom");
+                                        }))
+                .isInstanceOf(IllegalStateException.class);
+
+        writer.popRawEscape();
+        assertThat(writer.isAtLineStart()).isTrue();
+        assertThat(writer.getLastChar()).isEqualTo('t');
+        writer.raw("end|raw");
+        assertThat(sb.toString()).isEqualTo("start\n\nend|raw");
     }
 
     private static String text(String s, CharMatcher escape) {

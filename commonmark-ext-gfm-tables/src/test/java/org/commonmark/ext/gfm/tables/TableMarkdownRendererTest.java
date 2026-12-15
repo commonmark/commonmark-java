@@ -174,6 +174,93 @@ public class TableMarkdownRendererTest {
         assertThat(renderAligned(input, cjkWidth)).isEqualTo(expected);
     }
 
+    @Test
+    public void testAlignedHeaderOnlyAndMultipleTables() {
+        String input =
+                "| A | Header |\n|---|---|\n\nBetween tables.\n\n| X | Y |\n|---|---|\n| 1 | 2222 |\n";
+        String expected =
+                "| A   | Header |\n"
+                        + "| --- | ------ |\n\n"
+                        + "Between tables.\n\n"
+                        + "| X   | Y    |\n"
+                        + "| --- | ---- |\n"
+                        + "| 1   | 2222 |\n";
+        assertThat(renderAligned(input, null)).isEqualTo(expected);
+    }
+
+    @Test
+    public void testAlignedInsideListItem() {
+        String input = "- item\n\n  | A | B |\n  | --- | --- |\n  | 1 | longer |\n";
+        String expected =
+                "- item\n  \n"
+                        + "  | A   | B      |\n"
+                        + "  | --- | ------ |\n"
+                        + "  | 1   | longer |\n";
+        assertThat(renderAligned(input, null)).isEqualTo(expected);
+    }
+
+    @Test
+    public void testAlignedSurrogatePairEmojiGraphemeCluster() {
+        // "\uD83D\uDE00" is 2 UTF-16 chars (1 code point, 1 grapheme cluster)
+        String emoji = "\uD83D\uDE00";
+        String input = "| Icon | Text |\n| --- | --- |\n| " + emoji + " | a |\n| abcd | b |\n";
+        String expected =
+                "| Icon | Text |\n"
+                        + "| ---- | ---- |\n"
+                        + "| "
+                        + emoji
+                        + "    | a    |\n"
+                        + "| abcd | b    |\n";
+        assertThat(renderAligned(input, null)).isEqualTo(expected);
+    }
+
+    @Test
+    public void testAlignedClampsNegativeWidthCalculatorAndAlignColumnsFalse() {
+        String input = "| A | B |\n|---|---|\n| 1 | long |\n";
+        // Negative widths from custom calculator clamp to 0; min delimiter width (3) still applies
+        assertThat(renderAligned(input, s -> -5))
+                .isEqualTo("| A    | B    |\n| --- | --- |\n| 1    | long    |\n");
+
+        Set<Extension> unalignedExtensions =
+                Set.of(TablesExtension.builder().alignColumns(false).build());
+        Parser parser = Parser.builder().extensions(unalignedExtensions).build();
+        MarkdownRenderer renderer =
+                MarkdownRenderer.builder().extensions(unalignedExtensions).build();
+        assertThat(renderer.render(parser.parse(input))).isEqualTo("|A|B|\n|---|---|\n|1|long|\n");
+    }
+
+    @Test
+    public void testAlignedManuallyConstructedShortBodyRow() {
+        org.commonmark.node.Document doc = new org.commonmark.node.Document();
+        TableBlock table = new TableBlock();
+        doc.appendChild(table);
+        TableHead head = new TableHead();
+        TableRow headRow = new TableRow();
+        headRow.appendChild(cell("Col1", TableCell.Alignment.LEFT, true));
+        headRow.appendChild(cell("Col2", TableCell.Alignment.RIGHT, true));
+        head.appendChild(headRow);
+        table.appendChild(head);
+
+        TableBody body = new TableBody();
+        TableRow shortRow = new TableRow();
+        shortRow.appendChild(cell("x", TableCell.Alignment.LEFT, false));
+        body.appendChild(shortRow);
+        table.appendChild(body);
+
+        Set<Extension> extensions = Set.of(TablesExtension.builder().alignColumns(true).build());
+        MarkdownRenderer renderer = MarkdownRenderer.builder().extensions(extensions).build();
+        assertThat(renderer.render(doc))
+                .isEqualTo("| Col1 | Col2 |\n| :--- | ---: |\n| x    |      |\n");
+    }
+
+    private static TableCell cell(String text, TableCell.Alignment alignment, boolean header) {
+        TableCell cell = new TableCell();
+        cell.setAlignment(alignment);
+        cell.setHeader(header);
+        cell.appendChild(new org.commonmark.node.Text(text));
+        return cell;
+    }
+
     protected String render(String source) {
         return RENDERER.render(PARSER.parse(source));
     }
