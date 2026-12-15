@@ -210,6 +210,12 @@ public class MarkdownRendererTest {
         // Some characters only need to be escaped at the beginning of the line
         assertRoundTrip("\\- Test\n");
         assertRoundTrip("\\-\n");
+        assertRoundTrip("\\+ Test\n");
+        assertRoundTrip("\\+\n");
+        assertRoundTrip("Test +\n");
+        assertRoundTrip("Abc\n\\+ Test\n");
+        assertRoundTrip("\\~~~\n");
+        assertRoundTrip("~~ Test\n");
         assertRoundTrip("Test -\n");
         assertRoundTrip("Abc\n\n\\- Test\n");
         assertRoundTrip("\\# Test\n");
