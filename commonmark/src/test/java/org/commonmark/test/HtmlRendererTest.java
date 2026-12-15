@@ -310,6 +310,14 @@ public class HtmlRendererTest {
     }
 
     @Test
+    public void htmlBlockKeepsTrailingBlankLine() {
+        assertThat(defaultRenderer().render(parse("<!--\n\n")))
+                .isEqualTo("<!--\n\n");
+        assertThat(defaultRenderer().render(parse("- <pre>\n  a\n\n# b\n")))
+                .isEqualTo("<ul>\n<li>\n<pre>\na\n\n</li>\n</ul>\n<h1>b</h1>\n");
+    }
+
+    @Test
     public void imageAltTextWithSoftLineBreak() {
         assertThat(defaultRenderer().render(parse("![foo\nbar](/url)\n")))
                 .isEqualTo("<p><img src=\"/url\" alt=\"foo\nbar\" /></p>\n");

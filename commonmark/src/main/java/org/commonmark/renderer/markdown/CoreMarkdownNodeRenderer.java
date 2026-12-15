@@ -26,16 +26,7 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
     private final AsciiMatcher textEscape;
     private final CharMatcher textEscapeInHeading;
     private final CharMatcher linkDestinationNeedsAngleBrackets =
-            AsciiMatcher.builder()
-                    .c(' ')
-                    .c('(')
-                    .c(')')
-                    .c('<')
-                    .c('>')
-                    .c('\n')
-                    .c('\r')
-                    .c('\\')
-                    .build();
+            c -> Character.isISOControl(c) || " ()<>\\".indexOf(c) >= 0;
     private final CharMatcher linkDestinationEscape =
             AsciiMatcher.builder().c('<').c('>').c('\n').c('\r').c('\\').c('&').build();
     private final CharMatcher linkTitleEscapeInQuotes =
@@ -291,12 +282,11 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         writer.writePrefix(spaces);
         writer.pushPrefix(repeat(" ", marker.length() + spaces.length()));
 
-        if (listItem.getFirstChild() == null) {
-            // Empty list item
-            writer.block();
-        } else {
-            visitChildren(listItem);
-        }
+        visitChildren(listItem);
+        // Also end the item if its children wrote nothing, e.g. for an empty item or an item with
+        // only a link reference definition (not rendered). Otherwise the next item's marker would
+        // end up on the same line.
+        writer.block();
 
         writer.popPrefix();
     }
@@ -546,7 +536,8 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         visitChildren(node);
         writer.raw(']');
         writer.raw('(');
-        if (contains(destination, linkDestinationNeedsAngleBrackets)) {
+        if ((destination.isEmpty() && title != null)
+                || contains(destination, linkDestinationNeedsAngleBrackets)) {
             writer.raw('<');
             writer.text(destination, linkDestinationEscape);
             writer.raw('>');

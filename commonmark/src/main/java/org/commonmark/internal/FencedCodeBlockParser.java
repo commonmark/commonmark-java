@@ -34,7 +34,6 @@ public class FencedCodeBlockParser extends AbstractBlockParser {
     @Override
     public BlockContinue tryContinue(ParserState state) {
         int nextNonSpace = state.getNextNonSpaceIndex();
-        int newIndex = state.getIndex();
         CharSequence line = state.getLine().getContent();
         if (state.getIndent() < Parsing.CODE_BLOCK_INDENT
                 && nextNonSpace < line.length()
@@ -42,15 +41,15 @@ public class FencedCodeBlockParser extends AbstractBlockParser {
             // closing fence - we're at end of line, so we can finalize now
             return BlockContinue.finished();
         } else {
-            // skip optional spaces of fence indent
-            int i = block.getFenceIndent();
-            int length = line.length();
-            while (i > 0 && newIndex < length && line.charAt(newIndex) == ' ') {
-                newIndex++;
-                i--;
+            // skip optional indentation of fence indent, counted in columns so that a tab can be
+            // partially consumed
+            int columns = Math.min(state.getIndent(), block.getFenceIndent());
+            if (columns > 0) {
+                return BlockContinue.atColumn(state.getColumn() + columns);
             }
         }
-        return BlockContinue.atIndex(newIndex);
+        // Staying at the index keeps a partially consumed tab (e.g. after ">\t") as it is
+        return BlockContinue.atIndex(state.getIndex());
     }
 
     @Override

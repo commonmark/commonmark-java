@@ -130,10 +130,13 @@ public class CoreHtmlNodeRenderer extends AbstractVisitor implements NodeRendere
             html.tag("p", getAttrs(htmlBlock, "p"));
             html.text(htmlBlock.getLiteral());
             html.tag("/p");
+            html.line();
         } else {
+            // End the last line with a newline even if it is blank. line() would skip it when the
+            // literal already ends with '\n', which drops a trailing blank line of the block.
             html.raw(htmlBlock.getLiteral());
+            html.raw("\n");
         }
-        html.line();
     }
 
     @Override
