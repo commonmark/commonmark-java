@@ -160,17 +160,17 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
 
     private void writePaddedCell(String text, TableCell.Alignment alignment, int pad) {
         if (alignment == TableCell.Alignment.RIGHT) {
-            writeSpaces(pad);
+            writeRepeated(' ', pad);
             writer.raw(text);
         } else if (alignment == TableCell.Alignment.CENTER) {
             int leftPad = pad / 2;
             int rightPad = pad - leftPad;
-            writeSpaces(leftPad);
+            writeRepeated(' ', leftPad);
             writer.raw(text);
-            writeSpaces(rightPad);
+            writeRepeated(' ', rightPad);
         } else {
             writer.raw(text);
-            writeSpaces(pad);
+            writeRepeated(' ', pad);
         }
     }
 
@@ -181,16 +181,16 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
             writer.raw("| ");
             if (alignment == TableCell.Alignment.LEFT) {
                 writer.raw(':');
-                writeDashes(width - 1);
+                writeRepeated('-', width - 1);
             } else if (alignment == TableCell.Alignment.RIGHT) {
-                writeDashes(width - 1);
+                writeRepeated('-', width - 1);
                 writer.raw(':');
             } else if (alignment == TableCell.Alignment.CENTER) {
                 writer.raw(':');
-                writeDashes(width - 2);
+                writeRepeated('-', width - 2);
                 writer.raw(':');
             } else {
-                writeDashes(width);
+                writeRepeated('-', width);
             }
             writer.raw(" ");
         }
@@ -198,15 +198,9 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
         writer.block();
     }
 
-    private void writeSpaces(int count) {
-        if (count > 0) {
-            writer.raw(" ".repeat(count));
-        }
-    }
-
-    private void writeDashes(int count) {
-        if (count > 0) {
-            writer.raw("-".repeat(count));
+    private void writeRepeated(char c, int count) {
+        for (int i = 0; i < count; i++) {
+            writer.raw(c);
         }
     }
 
