@@ -15,6 +15,9 @@ with the exception that 0.x versions can break between minor versions.
 - `MarkdownRenderer`: escape a `+` at the start of a line and a `~~~` at the start of
   a line in text, so they are not parsed as a bullet list or a fenced code block when
   the output is parsed again (#501).
+- `MarkdownRenderer`: a thematic break at the start of a bullet list item that uses
+  the list marker character (e.g. `-` then `---`) is now written as `___`, so the
+  output still parses as a list item containing a thematic break.
 - HTML rendering: an HTML block that ends with a blank line (e.g. an unclosed
   `<!--` or `<pre>` at the end of a list item) no longer loses that blank line.
 
