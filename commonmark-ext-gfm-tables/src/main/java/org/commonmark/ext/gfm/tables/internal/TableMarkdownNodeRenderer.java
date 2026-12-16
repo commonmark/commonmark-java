@@ -57,6 +57,7 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
 
     private void renderAlignedBlock(TableBlock tableBlock) {
         List<TableCell.Alignment> alignments = new ArrayList<>();
+        List<Integer> colWidths = new ArrayList<>();
         List<List<RenderedCell>> headRows = new ArrayList<>();
         List<List<RenderedCell>> bodyRows = new ArrayList<>();
 
@@ -64,43 +65,24 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
                 section != null;
                 section = section.getNext()) {
             if (section instanceof TableHead) {
-                collectRows(section, headRows, alignments, true);
+                collectRows(section, headRows, alignments, colWidths, true);
             } else if (section instanceof TableBody) {
-                collectRows(section, bodyRows, alignments, false);
+                collectRows(section, bodyRows, alignments, colWidths, false);
             }
         }
 
-        int numColumns = alignments.size();
-        for (List<RenderedCell> row : headRows) {
-            numColumns = Math.max(numColumns, row.size());
-        }
-        for (List<RenderedCell> row : bodyRows) {
-            numColumns = Math.max(numColumns, row.size());
-        }
-        if (numColumns == 0) {
+        if (colWidths.isEmpty()) {
             writer.block();
             return;
         }
 
-        int[] colWidths = new int[numColumns];
-        for (int c = 0; c < alignments.size(); c++) {
-            colWidths[c] = minDelimiterWidth(alignments.get(c));
-        }
-        for (int c = alignments.size(); c < numColumns; c++) {
-            colWidths[c] = minDelimiterWidth(null);
-        }
-        updateMaxWidths(headRows, colWidths);
-        updateMaxWidths(bodyRows, colWidths);
-
         writer.pushTight(true);
         for (List<RenderedCell> row : headRows) {
-            writeAlignedRow(row, alignments, colWidths, numColumns);
+            writeAlignedRow(row, alignments, colWidths);
         }
-        if (!alignments.isEmpty()) {
-            writeDelimiterRow(alignments, colWidths);
-        }
+        writeDelimiterRow(alignments, colWidths);
         for (List<RenderedCell> row : bodyRows) {
-            writeAlignedRow(row, alignments, colWidths, numColumns);
+            writeAlignedRow(row, alignments, colWidths);
         }
         writer.popTight();
         writer.block();
@@ -110,12 +92,14 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
             Node section,
             List<List<RenderedCell>> targetRows,
             List<TableCell.Alignment> alignments,
+            List<Integer> colWidths,
             boolean isHead) {
         for (Node rowNode = section.getFirstChild(); rowNode != null; rowNode = rowNode.getNext()) {
             if (!(rowNode instanceof TableRow)) {
                 continue;
             }
             List<RenderedCell> cells = new ArrayList<>();
+            int c = 0;
             for (Node cellNode = rowNode.getFirstChild();
                     cellNode != null;
                     cellNode = cellNode.getNext()) {
@@ -123,68 +107,64 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
                     continue;
                 }
                 TableCell cell = (TableCell) cellNode;
+                if (colWidths.size() <= c) {
+                    colWidths.add(minDelimiterWidth(null));
+                }
                 if (isHead && targetRows.isEmpty()) {
-                    alignments.add(cell.getAlignment());
+                    TableCell.Alignment alignment = cell.getAlignment();
+                    alignments.add(alignment);
+                    colWidths.set(c, Math.max(colWidths.get(c), minDelimiterWidth(alignment)));
                 }
                 writer.pushRawEscape(pipe);
-                String text;
+                String rawText;
                 try {
-                    text = writer.capture(() -> renderChildren(cell));
+                    rawText = writer.capture(() -> renderChildren(cell));
                 } finally {
                     writer.popRawEscape();
                 }
-                int width = Math.max(0, columnWidthCalculator.apply(text));
-                cells.add(new RenderedCell(text, width));
+                int width = Math.max(0, columnWidthCalculator.apply(rawText));
+                colWidths.set(c, Math.max(colWidths.get(c), width));
+                cells.add(new RenderedCell(rawText, width));
+                c++;
             }
             targetRows.add(cells);
         }
     }
 
-    private static void updateMaxWidths(List<List<RenderedCell>> rows, int[] colWidths) {
-        for (List<RenderedCell> row : rows) {
-            for (int c = 0; c < row.size(); c++) {
-                colWidths[c] = Math.max(colWidths[c], row.get(c).width);
-            }
-        }
-    }
-
     private void writeAlignedRow(
-            List<RenderedCell> row,
-            List<TableCell.Alignment> alignments,
-            int[] colWidths,
-            int numColumns) {
-        for (int c = 0; c < numColumns; c++) {
+            List<RenderedCell> row, List<TableCell.Alignment> alignments, List<Integer> colWidths) {
+        for (int c = 0; c < colWidths.size(); c++) {
             RenderedCell cell = c < row.size() ? row.get(c) : new RenderedCell("", 0);
             TableCell.Alignment alignment = c < alignments.size() ? alignments.get(c) : null;
-            int pad = Math.max(0, colWidths[c] - cell.width);
+            int pad = Math.max(0, colWidths.get(c) - cell.width);
             writer.raw("| ");
-            writePaddedCell(cell.text, alignment, pad);
+            writePaddedCell(cell.rawText, alignment, pad);
             writer.raw(" ");
         }
         writer.raw("|");
         writer.block();
     }
 
-    private void writePaddedCell(String text, TableCell.Alignment alignment, int pad) {
+    private void writePaddedCell(String rawText, TableCell.Alignment alignment, int pad) {
         if (alignment == TableCell.Alignment.RIGHT) {
             writeRepeated(' ', pad);
-            writer.raw(text);
+            writer.raw(rawText);
         } else if (alignment == TableCell.Alignment.CENTER) {
             int leftPad = pad / 2;
             int rightPad = pad - leftPad;
             writeRepeated(' ', leftPad);
-            writer.raw(text);
+            writer.raw(rawText);
             writeRepeated(' ', rightPad);
         } else {
-            writer.raw(text);
+            writer.raw(rawText);
             writeRepeated(' ', pad);
         }
     }
 
-    private void writeDelimiterRow(List<TableCell.Alignment> alignments, int[] colWidths) {
-        for (int c = 0; c < alignments.size(); c++) {
-            TableCell.Alignment alignment = alignments.get(c);
-            int width = colWidths[c];
+    private void writeDelimiterRow(List<TableCell.Alignment> alignments, List<Integer> colWidths) {
+        for (int c = 0; c < colWidths.size(); c++) {
+            TableCell.Alignment alignment = c < alignments.size() ? alignments.get(c) : null;
+            int width = colWidths.get(c);
             writer.raw("| ");
             if (alignment == TableCell.Alignment.LEFT) {
                 writer.raw(':');
@@ -212,13 +192,14 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
     }
 
     private static int minDelimiterWidth(TableCell.Alignment alignment) {
+        int defaultWidth = "---".length();
         if (alignment == TableCell.Alignment.CENTER) {
-            return 5;
+            return defaultWidth + 2;
         } else if (alignment == TableCell.Alignment.LEFT
                 || alignment == TableCell.Alignment.RIGHT) {
-            return 4;
+            return defaultWidth + 1;
         }
-        return 3;
+        return defaultWidth;
     }
 
     private static int defaultColumnWidth(String cell) {
@@ -235,11 +216,11 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
     }
 
     private static final class RenderedCell {
-        private final String text;
+        private final String rawText;
         private final int width;
 
-        private RenderedCell(String text, int width) {
-            this.text = text;
+        private RenderedCell(String rawText, int width) {
+            this.rawText = rawText;
             this.width = width;
         }
     }
