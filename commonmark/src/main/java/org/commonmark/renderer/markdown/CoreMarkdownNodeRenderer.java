@@ -43,6 +43,14 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
      */
     private ListHolder listHolder;
 
+    /**
+     * The last list that was rendered, with the marker or delimiter it was rendered with. A list
+     * right after a list of the same type with the same marker would be parsed as part of it.
+     */
+    private Node lastList;
+
+    private String lastListMarker;
+
     public CoreMarkdownNodeRenderer(MarkdownNodeRendererContext context) {
         this.context = context;
         this.writer = context.getWriter();
@@ -238,22 +246,41 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
 
     @Override
     public void visit(BulletList bulletList) {
+        String marker = bulletList.getMarker() != null ? bulletList.getMarker() : "-";
+        if (followsListWithMarker(bulletList, marker)) {
+            // Changing the bullet starts a new list. Unlike "-" and "*", "+" can't make an item
+            // that starts with a thematic break (e.g. "- ***") read as a thematic break itself.
+            marker =
+                    !marker.equals("+")
+                            ? "+"
+                            : startsWithThematicBreakUsing(bulletList, '-') ? "*" : "-";
+        }
         writer.pushTight(bulletList.isTight());
-        listHolder = new BulletListHolder(listHolder, bulletList);
+        listHolder = new BulletListHolder(listHolder, marker);
         visitChildren(bulletList);
         listHolder = listHolder.parent;
         writer.popTight();
         writer.block();
+        lastList = bulletList;
+        lastListMarker = marker;
     }
 
     @Override
     public void visit(OrderedList orderedList) {
+        String delimiter =
+                orderedList.getMarkerDelimiter() != null ? orderedList.getMarkerDelimiter() : ".";
+        if (followsListWithMarker(orderedList, delimiter)) {
+            // Changing the delimiter starts a new list
+            delimiter = delimiter.equals(".") ? ")" : ".";
+        }
         writer.pushTight(orderedList.isTight());
-        listHolder = new OrderedListHolder(listHolder, orderedList);
+        listHolder = new OrderedListHolder(listHolder, orderedList, delimiter);
         visitChildren(orderedList);
         listHolder = listHolder.parent;
         writer.popTight();
         writer.block();
+        lastList = orderedList;
+        lastListMarker = delimiter;
     }
 
     @Override
@@ -566,6 +593,34 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         writer.raw(')');
     }
 
+    /**
+     * Whether the list comes right after a list of the same type that was rendered with the same
+     * marker, e.g. with only a link reference definition (not rendered) between them.
+     */
+    private boolean followsListWithMarker(ListBlock list, String marker) {
+        Node previous = list.getPrevious();
+        while (previous instanceof LinkReferenceDefinition) {
+            previous = previous.getPrevious();
+        }
+        return previous != null
+                && previous == lastList
+                && previous.getClass() == list.getClass()
+                && marker.equals(lastListMarker);
+    }
+
+    private static boolean startsWithThematicBreakUsing(BulletList bulletList, char c) {
+        for (Node item = bulletList.getFirstChild(); item != null; item = item.getNext()) {
+            Node first = item.getFirstChild();
+            if (first instanceof ThematicBreak) {
+                String literal = ((ThematicBreak) first).getLiteral();
+                if (literal != null && literal.indexOf(c) != -1) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static class ListHolder {
         final ListHolder parent;
 
@@ -577,9 +632,9 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
     private static class BulletListHolder extends ListHolder {
         final String marker;
 
-        public BulletListHolder(ListHolder parent, BulletList bulletList) {
+        public BulletListHolder(ListHolder parent, String marker) {
             super(parent);
-            this.marker = bulletList.getMarker() != null ? bulletList.getMarker() : "-";
+            this.marker = marker;
         }
     }
 
@@ -587,12 +642,9 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         final String delimiter;
         private int number;
 
-        protected OrderedListHolder(ListHolder parent, OrderedList orderedList) {
+        protected OrderedListHolder(ListHolder parent, OrderedList orderedList, String delimiter) {
             super(parent);
-            delimiter =
-                    orderedList.getMarkerDelimiter() != null
-                            ? orderedList.getMarkerDelimiter()
-                            : ".";
+            this.delimiter = delimiter;
             number =
                     orderedList.getMarkerStartNumber() != null
                             ? orderedList.getMarkerStartNumber()
