@@ -45,6 +45,9 @@ public class MarkdownRendererTest {
         assertRoundTrip("Foo\nbar\n===\n");
         assertRoundTrip("Foo  \nbar\n===\n");
         assertRoundTrip("[foo\nbar](/url)\n===\n");
+        // Inline HTML over two lines, which an ATX heading can't have
+        assertRoundTrip("Foo <a\nhref=\"/url\">bar</a>\n===\n");
+        assertRoundTrip("Foo <!-- a\nb -->\n---\n");
 
         assertRoundTrip("# foo\n\nbar\n");
     }
