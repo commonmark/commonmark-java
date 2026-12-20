@@ -59,6 +59,11 @@ public class TableMarkdownRendererTest {
     }
 
     @Test
+    public void backslashAtEndOfCell() {
+        assertRoundTrip("|A\\\\ |B|\n|---|---|\n|C:\\\\ |12|\n|1|2\\\\ |\n");
+    }
+
+    @Test
     public void testEscaped() {
         // `|` in Text nodes needs to be escaped, otherwise the generated Markdown does not get
         // parsed back as a table

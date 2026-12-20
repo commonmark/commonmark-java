@@ -75,6 +75,10 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
         writer.pushRawEscape(pipe);
         renderChildren(node);
         writer.popRawEscape();
+        // Even a doubled backslash escapes the next pipe when the table is split into cells.
+        if (writer.getLastChar() == '\\') {
+            writer.raw(' ');
+        }
     }
 
     private void renderChildren(Node parent) {
