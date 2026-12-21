@@ -466,9 +466,22 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
             // If we wrote the `!` unescaped, it would turn the link into an image instead.
             writer.text(literal.substring(0, literal.length() - 1), escape);
             writer.raw("\\!");
+        } else if ((literal.endsWith(" ") || literal.endsWith("\t")) && isAtLineEnd(text)) {
+            // Spaces and tabs at the end of a line are removed when parsing, so write the last one
+            // as a character reference.
+            writer.text(literal.substring(0, literal.length() - 1), escape);
+            writer.raw(literal.endsWith(" ") ? "&#32;" : "&#9;");
         } else {
             writer.text(literal, escape);
         }
+    }
+
+    private static boolean isAtLineEnd(Text text) {
+        Node next = text.getNext();
+        if (next == null) {
+            return text.getParent() instanceof Paragraph || text.getParent() instanceof Heading;
+        }
+        return next instanceof SoftLineBreak || next instanceof HardLineBreak;
     }
 
     @Override
