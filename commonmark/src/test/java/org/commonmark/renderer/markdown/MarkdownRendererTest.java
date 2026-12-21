@@ -23,6 +23,12 @@ public class MarkdownRendererTest {
         assertRoundTrip("* ___\n");
         assertRoundTrip("- ___\n");
 
+        // The literal is kept unless the list marker would turn the item into a break itself
+        assertRoundTrip("- * * *\n");
+        assertRoundTrip("* ---\n");
+        assertThat(parseAndRender("-\n  ---\n")).isEqualTo("- ___\n");
+        assertThat(parseAndRender("*\n  ***\n")).isEqualTo("* ___\n");
+
         // Preserve the literal
         assertRoundTrip("----\n");
         assertRoundTrip("*****\n");

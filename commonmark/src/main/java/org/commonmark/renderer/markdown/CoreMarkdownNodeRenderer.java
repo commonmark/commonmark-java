@@ -101,8 +101,25 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
             // Let's use ___ as it doesn't introduce ambiguity with * or - list item markers
             literal = "___";
         }
+        if (isFirstChildOfBulletListItem(thematicBreak) && formsBreakWithMarker(literal)) {
+            // `- ---` would be a thematic break, not a list item containing one
+            literal = "___";
+        }
         writer.raw(literal);
         writer.block();
+    }
+
+    private boolean isFirstChildOfBulletListItem(ThematicBreak thematicBreak) {
+        Node parent = thematicBreak.getParent();
+        return parent instanceof ListItem
+                && parent.getFirstChild() == thematicBreak
+                && listHolder instanceof BulletListHolder;
+    }
+
+    private boolean formsBreakWithMarker(String literal) {
+        // Together with the list marker, a literal made of the same character would read as a break.
+        String marker = ((BulletListHolder) listHolder).marker;
+        return literal.indexOf(marker.charAt(0)) >= 0;
     }
 
     @Override
