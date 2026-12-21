@@ -16,13 +16,12 @@ class LinkProcessorTest {
         var texts = new ArrayList<String>();
         var parser =
                 Parser.builder()
-                        .linkProcessor(
-                                (info, scanner, context) -> {
-                                    var position = scanner.position();
-                                    texts.add(info.text(scanner));
-                                    assertThat(scanner.position()).isEqualTo(position);
-                                    return LinkResult.none();
-                                })
+                        .linkProcessor((info, scanner, context) -> {
+                            var position = scanner.position();
+                            texts.add(info.text(scanner));
+                            assertThat(scanner.position()).isEqualTo(position);
+                            return LinkResult.none();
+                        })
                         .build();
         parser.parse("![outer\n![inner](image)](outer)\n\n[other](url)");
         parser.parse("[another](url)");

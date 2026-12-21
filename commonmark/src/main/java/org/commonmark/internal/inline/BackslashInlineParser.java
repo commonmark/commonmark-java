@@ -16,9 +16,7 @@ public class BackslashInlineParser implements InlineContentParser {
 
     // The characters matched by Escaping.ESCAPABLE (ASCII punctuation)
     private static final AsciiMatcher ESCAPABLE =
-            AsciiMatcher.builder()
-                    .anyOf("!\"#$%&'()*+,./:;<=>?@[\\]^_`{|}~-")
-                    .build();
+            AsciiMatcher.builder().anyOf("!\"#$%&'()*+,./:;<=>?@[\\]^_`{|}~-").build();
 
     @Override
     public ParsedInline tryParse(InlineParserState inlineParserState) {

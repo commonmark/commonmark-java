@@ -354,6 +354,62 @@ public class TablesTest extends RenderingTestCase {
     }
 
     @Test
+    public void separatorCanNotStartBulletListItem() {
+        assertRendering(
+                """
+                a | b
+                - | -
+                1 | 2
+                """,
+                """
+                <p>a | b</p>
+                <ul>
+                <li>| -
+                1 | 2</li>
+                </ul>
+                """);
+        assertRendering(
+                """
+                a | b
+                 - | -
+                1 | 2
+                """,
+                """
+                <p>a | b</p>
+                <ul>
+                <li>| -
+                1 | 2</li>
+                </ul>
+                """);
+    }
+
+    @Test
+    public void separatorCanNotBeIndentedFourSpaces() {
+        assertRendering(
+                """
+                a | b
+                    - | -
+                1 | 2
+                """,
+                """
+                <p>a | b
+                - | -
+                1 | 2</p>
+                """);
+        assertRendering(
+                """
+                a | b
+                    --|--
+                1 | 2
+                """,
+                """
+                <p>a | b
+                --|--
+                1 | 2</p>
+                """);
+    }
+
+    @Test
     public void padding() {
         assertRendering(
                 """
@@ -438,6 +494,33 @@ public class TablesTest extends RenderingTestCase {
                 |Abc|Def|\s
                 |---|---|
                 |1|2|
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Abc</th>
+                <th>Def</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                <td>1</td>
+                <td>2</td>
+                </tr>
+                </tbody>
+                </table>
+                """);
+    }
+
+    @Test
+    public void trailingPipeWhitespaceAfterHeader() {
+        // No leading pipe: the space after the last pipe must not count as an extra cell
+        assertRendering(
+                """
+                Abc | Def |\s
+                --- | ---
+                1 | 2
                 """,
                 """
                 <table>
@@ -1045,7 +1128,8 @@ public class TablesTest extends RenderingTestCase {
                 ||Alveolar|Bilabial
                 |:--|:-:|:-:
                 |**Plosive**|t, d|b
-                |**Tap**|ɾ|""",
+                |**Tap**|ɾ|
+                """,
                 """
                 <table>
                 <thead>
@@ -1144,6 +1228,140 @@ public class TablesTest extends RenderingTestCase {
                 <tbody>
                 <tr>
                 <td>b</td>
+                </tr>
+                </tbody>
+                </table>
+                """);
+    }
+
+    @Test
+    public void bulletListWithPipeEndsTable() {
+        assertRendering(
+                """
+                | Header |
+                | --- |
+                * | [Keep me](https://example.com/) |
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Header</th>
+                </tr>
+                </thead>
+                </table>
+                <ul>
+                <li>| <a href="https://example.com/">Keep me</a> |</li>
+                </ul>
+                """);
+    }
+
+    @Test
+    public void bodyRowThenBulletListWithPipeEndsTable() {
+        assertRendering(
+                """
+                | Header |
+                | --- |
+                | a |
+                - | b |
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Header</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                <td>a</td>
+                </tr>
+                </tbody>
+                </table>
+                <ul>
+                <li>| b |</li>
+                </ul>
+                """);
+    }
+
+    @Test
+    public void otherBlockStartsEndTable() {
+        // Each of these lines contains a pipe but starts another block, which ends the table.
+        assertRendering(
+                """
+                | Header |
+                | --- |
+                > | quote |
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Header</th>
+                </tr>
+                </thead>
+                </table>
+                <blockquote>
+                <p>| quote |</p>
+                </blockquote>
+                """);
+        assertRendering(
+                """
+                | Header |
+                | --- |
+                # heading | x
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Header</th>
+                </tr>
+                </thead>
+                </table>
+                <h1>heading | x</h1>
+                """);
+        assertRendering(
+                """
+                | Header |
+                | --- |
+                ```a|b
+                code
+                ```
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Header</th>
+                </tr>
+                </thead>
+                </table>
+                <pre><code class="language-a|b">code
+                </code></pre>
+                """);
+    }
+
+    @Test
+    public void indentedLineWithPipeStaysTableRow() {
+        // An indented code block can not interrupt a table, just like it can not interrupt a
+        // paragraph.
+        assertRendering(
+                """
+                | Header |
+                | --- |
+                    | a |
+                """,
+                """
+                <table>
+                <thead>
+                <tr>
+                <th>Header</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                <td>a</td>
                 </tr>
                 </tbody>
                 </table>

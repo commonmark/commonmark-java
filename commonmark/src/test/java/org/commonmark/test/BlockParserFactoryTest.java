@@ -57,6 +57,33 @@ public class BlockParserFactoryTest {
         assertThat(bc.getSourceSpans()).isEqualTo(List.of(SourceSpan.of(1, 0, 2, 2)));
     }
 
+    @Test
+    public void replaceActiveBlockParserAfterLinkReferenceDefinitionWithUnclosedTitle() {
+        var parser =
+                Parser.builder()
+                        .customBlockParserFactory(new StarHeadingBlockParser.Factory())
+                        .includeSourceSpans(IncludeSourceSpans.BLOCKS_AND_INLINES)
+                        .build();
+
+        var doc = parser.parse("[foo]: /url\n\"title\n***\n");
+
+        var def = (LinkReferenceDefinition) doc.getFirstChild();
+        assertThat(def.getLabel()).isEqualTo("foo");
+        assertThat(def.getDestination()).isEqualTo("/url");
+        assertThat(def.getTitle()).isNull();
+        assertThat(def.getSourceSpans()).isEqualTo(List.of(SourceSpan.of(0, 0, 0, 11)));
+
+        var heading = def.getNext();
+        assertThat(heading).isInstanceOf(StarHeading.class);
+        assertThat(heading.getNext()).isNull();
+        var text = (Text) heading.getFirstChild();
+        assertThat(text.getLiteral()).isEqualTo("\"title");
+        assertThat(text.getNext()).isNull();
+        assertThat(heading.getSourceSpans())
+                .isEqualTo(List.of(SourceSpan.of(1, 0, 12, 6), SourceSpan.of(2, 0, 19, 3)));
+        assertThat(text.getSourceSpans()).isEqualTo(List.of(SourceSpan.of(1, 0, 12, 6)));
+    }
+
     private static class DashBlock extends CustomBlock {}
 
     private static class DashBlockParser extends AbstractBlockParser {

@@ -26,11 +26,11 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
     private final AsciiMatcher textEscape;
     private final CharMatcher textEscapeInHeading;
     private final CharMatcher linkDestinationNeedsAngleBrackets =
-            AsciiMatcher.builder().c(' ').c('(').c(')').c('<').c('>').c('\n').c('\\').build();
+            c -> Character.isISOControl(c) || " ()<>\\".indexOf(c) >= 0;
     private final CharMatcher linkDestinationEscape =
-            AsciiMatcher.builder().c('<').c('>').c('\n').c('\\').c('&').build();
+            AsciiMatcher.builder().c('<').c('>').c('\n').c('\r').c('\\').c('&').build();
     private final CharMatcher linkTitleEscapeInQuotes =
-            AsciiMatcher.builder().c('"').c('\n').c('\\').c('&').build();
+            AsciiMatcher.builder().c('"').c('\n').c('\r').c('\\').c('&').build();
 
     private final Pattern orderedListMarkerPattern = Pattern.compile("^([0-9]{1,9})([.)])");
 
@@ -49,7 +49,7 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
 
         textEscape =
                 AsciiMatcher.builder()
-                        .anyOf("[]<>`*_&\n\\")
+                        .anyOf("[]<>`*_&\n\r\\")
                         .anyOf(context.getSpecialCharacters())
                         .build();
         textEscapeInHeading = AsciiMatcher.builder(textEscape).anyOf("#").build();
@@ -282,12 +282,11 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         writer.writePrefix(spaces);
         writer.pushPrefix(repeat(" ", marker.length() + spaces.length()));
 
-        if (listItem.getFirstChild() == null) {
-            // Empty list item
-            writer.block();
-        } else {
-            visitChildren(listItem);
-        }
+        visitChildren(listItem);
+        // Also end the item if its children wrote nothing, e.g. for an empty item or an item with
+        // only a link reference definition (not rendered). Otherwise the next item's marker would
+        // end up on the same line.
+        writer.block();
 
         writer.popPrefix();
     }
@@ -359,7 +358,7 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
 
     @Override
     public void visit(HardLineBreak hardLineBreak) {
-        writer.raw("  ");
+        writer.raw(writer.isAtLineStart() ? "\\" : "  ");
         writer.line();
     }
 
@@ -392,6 +391,22 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
                         // Would be ambiguous with a bullet list marker, escape
                         writer.raw("\\-");
                         literal = literal.substring(1);
+                        break;
+                    }
+                case '+':
+                    {
+                        // Would be ambiguous with a bullet list marker, escape
+                        writer.raw("\\+");
+                        literal = literal.substring(1);
+                        break;
+                    }
+                case '~':
+                    {
+                        // Three or more would be ambiguous with a fenced code block, escape
+                        if (literal.startsWith("~~~")) {
+                            writer.raw("\\~");
+                            literal = literal.substring(1);
+                        }
                         break;
                     }
                 case '#':
@@ -452,9 +467,22 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
             // If we wrote the `!` unescaped, it would turn the link into an image instead.
             writer.text(literal.substring(0, literal.length() - 1), escape);
             writer.raw("\\!");
+        } else if ((literal.endsWith(" ") || literal.endsWith("\t")) && isAtLineEnd(text)) {
+            // Spaces and tabs at the end of a line are removed when parsing, so write the last one
+            // as a character reference.
+            writer.text(literal.substring(0, literal.length() - 1), escape);
+            writer.raw(literal.endsWith(" ") ? "&#32;" : "&#9;");
         } else {
             writer.text(literal, escape);
         }
+    }
+
+    private static boolean isAtLineEnd(Text text) {
+        Node next = text.getNext();
+        if (next == null) {
+            return text.getParent() instanceof Paragraph || text.getParent() instanceof Heading;
+        }
+        return next instanceof SoftLineBreak || next instanceof HardLineBreak;
     }
 
     @Override
@@ -522,7 +550,8 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         visitChildren(node);
         writer.raw(']');
         writer.raw('(');
-        if (contains(destination, linkDestinationNeedsAngleBrackets)) {
+        if ((destination.isEmpty() && title != null)
+                || contains(destination, linkDestinationNeedsAngleBrackets)) {
             writer.raw('<');
             writer.text(destination, linkDestinationEscape);
             writer.raw('>');

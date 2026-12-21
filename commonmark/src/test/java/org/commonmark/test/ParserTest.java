@@ -61,11 +61,10 @@ public class ParserTest {
     @Test
     public void enabledBlockTypesThrowsWhenGivenUnknownClass() {
         // BulletList can't be enabled separately at the moment, only all ListBlock types
-        assertThatThrownBy(
-                        () ->
-                                Parser.builder()
-                                        .enabledBlockTypes(Set.of(Heading.class, BulletList.class))
-                                        .build())
+        assertThatThrownBy(() ->
+                        Parser.builder()
+                                .enabledBlockTypes(Set.of(Heading.class, BulletList.class))
+                                .build())
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

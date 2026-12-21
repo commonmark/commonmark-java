@@ -134,6 +134,10 @@ public class MarkdownRendererTest {
 
         // Empty list
         assertRoundTrip("- \n\nFoo\n");
+
+        // Item with only a link reference definition, which is not rendered. The next item still
+        // needs to start on its own line, otherwise it becomes a nested list.
+        assertThat(parseAndRender("- a\n- [foo]: /url\n- b\n")).isEqualTo("- a\n- \n- b\n");
     }
 
     @Test
@@ -162,6 +166,9 @@ public class MarkdownRendererTest {
         assertRoundTrip("1. Foo\n   1. Bar\n   \n   2. Baz\n");
 
         assertRoundTrip(" 1.  one\n\n    two\n");
+
+        // Item with only a link reference definition
+        assertThat(parseAndRender("1. a\n2. [foo]: /url\n3. b\n")).isEqualTo("1. a\n2. \n3. b\n");
     }
 
     @Test
@@ -204,6 +211,12 @@ public class MarkdownRendererTest {
         // Some characters only need to be escaped at the beginning of the line
         assertRoundTrip("\\- Test\n");
         assertRoundTrip("\\-\n");
+        assertRoundTrip("\\+ Test\n");
+        assertRoundTrip("\\+\n");
+        assertRoundTrip("Test +\n");
+        assertRoundTrip("Abc\n\\+ Test\n");
+        assertRoundTrip("\\~~~\n");
+        assertRoundTrip("~~ Test\n");
         assertRoundTrip("Test -\n");
         assertRoundTrip("Abc\n\n\\- Test\n");
         assertRoundTrip("\\# Test\n");
@@ -228,7 +241,13 @@ public class MarkdownRendererTest {
         // Escaped whitespace, wow
         assertRoundTrip("&#9;foo\n");
         assertRoundTrip("&#32;   foo\n");
+        // Whitespace at the end of a line is removed when parsing
+        assertRoundTrip("foo&#9;\n");
+        assertRoundTrip("# foo&#32;\n");
+        assertRoundTrip("foo &#32;\nbar\n");
+        assertRoundTrip("foo&#32;  \nbar\n");
         assertRoundTrip("foo&#10;&#10;bar\n");
+        assertRoundTrip("foo&#13;&#13;bar\n");
     }
 
     @Test
@@ -285,6 +304,10 @@ public class MarkdownRendererTest {
     public void testLinks() {
         assertRoundTrip("[link](/uri)\n");
         assertRoundTrip("[link](/uri \"title\")\n");
+        assertRoundTrip("[link](<> \"title\")\n");
+        assertRoundTrip("[link](</a\tb>)\n");
+        assertRoundTrip("[link](</a\u007fb>)\n");
+        assertRoundTrip("[link](</a\u0085b>)\n");
         assertRoundTrip("[link](</my uri>)\n");
         assertRoundTrip("[a](<b)c>)\n");
         assertRoundTrip("[a](<b(c>)\n");
@@ -294,18 +317,24 @@ public class MarkdownRendererTest {
         assertRoundTrip("[link](/uri \"tes\\\\\")\n");
         assertRoundTrip("[link](/url \"test&#10;&#10;\")\n");
         assertRoundTrip("[link](</url&#10;&#10;>)\n");
+        assertRoundTrip("[link](/url \"test&#13;&#13;\")\n");
+        assertRoundTrip("[link](</url&#13;&#13;>)\n");
     }
 
     @Test
     public void testImages() {
         assertRoundTrip("![link](/uri)\n");
         assertRoundTrip("![link](/uri \"title\")\n");
+        assertRoundTrip("![link](<> \"title\")\n");
+        assertRoundTrip("![link](</a\tb>)\n");
         assertRoundTrip("![link](</my uri>)\n");
         assertRoundTrip("![a](<b)c>)\n");
         assertRoundTrip("![a](<b(c>)\n");
         assertRoundTrip("![a](<b\\>c>)\n");
         assertRoundTrip("![a](<b\\\\\\>c>)\n");
         assertRoundTrip("![a](/uri \"foo \\\" bar\")\n");
+        assertRoundTrip("![link](/url \"test&#13;&#13;\")\n");
+        assertRoundTrip("![link](</url&#13;&#13;>)\n");
     }
 
     @ParameterizedTest
@@ -370,6 +399,9 @@ public class MarkdownRendererTest {
     @Test
     public void testHardLineBreaks() {
         assertRoundTrip("foo  \nbar\n");
+        assertRoundTrip("foo  \n\\\nbar\n");
+        assertRoundTrip("\\\nfoo\n");
+        assertRoundTrip("- foo  \n  \\\n  bar\n");
     }
 
     @Test

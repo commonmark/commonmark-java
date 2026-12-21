@@ -328,7 +328,8 @@ public class FootnoteHtmlRendererTest extends RenderingTestCase {
                 """
                 Test ^[inline [^1]]
 
-                [^1]: normal""",
+                [^1]: normal
+                """,
                 """
                 <p>Test <sup class="footnote-ref"><a href="#fn1" id="fnref1" data-footnote-ref>1</a></sup></p>
                 <section class="footnotes" data-footnotes>

@@ -152,14 +152,14 @@ public class TableBlockParser extends AbstractBlockParser {
         CharSequence row = line.getContent();
         int nonSpace = Characters.skipSpaceTab(row, 0, row.length());
         int cellStart = nonSpace;
-        int cellEnd = row.length();
         if (row.charAt(nonSpace) == '|') {
-            // This row has leading/trailing pipes - skip the leading pipe
+            // This row has a leading pipe - skip it
             cellStart = nonSpace + 1;
-            // Strip whitespace from the end but not the pipe or we could miss an empty ("||") cell
-            int nonSpaceEnd = Characters.skipSpaceTabBackwards(row, row.length() - 1, cellStart);
-            cellEnd = nonSpaceEnd + 1;
         }
+        // Strip whitespace from the end, with or without a leading pipe, so that "a | b | " ends
+        // with the pipe like "| a | b | " does. Keep the pipe itself or we could miss an empty
+        // ("||") cell.
+        int cellEnd = Characters.skipSpaceTabBackwards(row, row.length() - 1, cellStart) + 1;
         List<SourceLine> cells = new ArrayList<>();
         StringBuilder sb = new StringBuilder();
         for (int i = cellStart; i < cellEnd; i++) {
@@ -303,6 +303,14 @@ public class TableBlockParser extends AbstractBlockParser {
             if (paragraphLines.isEmpty()) {
                 return BlockStart.none();
             }
+            // Parsing.CODE_BLOCK_INDENT
+            if (state.getIndent() >= 4) {
+                return BlockStart.none();
+            }
+            // A line like "- | -" is a bullet list item, which can interrupt a paragraph
+            if (startsBulletListItem(state)) {
+                return BlockStart.none();
+            }
             var previousLine = paragraphLines.get(paragraphLines.size() - 1).getContent();
             if (Characters.find('|', previousLine, 0) != -1) {
                 SourceLine line = state.getLine();
@@ -323,6 +331,13 @@ public class TableBlockParser extends AbstractBlockParser {
                 }
             }
             return BlockStart.none();
+        }
+
+        private static boolean startsBulletListItem(ParserState state) {
+            CharSequence line = state.getLine().getContent();
+            int index = state.getNextNonSpaceIndex();
+            // "-" is the only list marker a separator can start with
+            return line.charAt(index) == '-' && Characters.isSpaceOrTab(line, index + 1);
         }
     }
 

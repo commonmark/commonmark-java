@@ -26,7 +26,8 @@ public class YamlFrontMatterDataTest extends YamlFrontMatterTestCase {
                 hello: world
                 ...
 
-                great""";
+                great
+                """;
         final String rendered = "<p>great</p>\n";
 
         Map<String, List<String>> data = getFrontMatterData(input);
@@ -47,7 +48,8 @@ public class YamlFrontMatterDataTest extends YamlFrontMatterTestCase {
                 key:
                 ---
 
-                great""";
+                great
+                """;
         final String rendered = "<p>great</p>\n";
 
         Map<String, List<String>> data = getFrontMatterData(input);

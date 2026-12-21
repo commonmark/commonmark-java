@@ -229,6 +229,45 @@ class LinkReferenceDefinitionParserTest {
     }
 
     @Test
+    void testRemoveLinesPreservesCommittedReferenceSourceSpans() {
+        var definitionSpan = SourceSpan.of(0, 0, 0, 11);
+        var titleSpan = SourceSpan.of(1, 0, 12, 6);
+
+        parse("[foo]: /url");
+        parser.addSourceSpan(definitionSpan);
+        parse("\"title");
+        parser.addSourceSpan(titleSpan);
+
+        var removed = parser.removeLines(Integer.MAX_VALUE);
+
+        assertThat(removed).containsExactly(titleSpan);
+        var definitions = parser.getDefinitions();
+        assertThat(definitions).hasSize(1);
+        assertDef(definitions.get(0), "foo", "/url", null);
+        assertThat(definitions.get(0).getSourceSpans()).containsExactly(definitionSpan);
+        assertParagraphLines("", parser);
+        assertThat(parser.getParagraphSourceSpans()).isEmpty();
+    }
+
+    @Test
+    void testRemoveLinesWithoutParagraphLinesPreservesCommittedReferenceSourceSpans() {
+        var definitionSpan = SourceSpan.of(0, 0, 0, 11);
+
+        parse("[foo]: /url");
+        parser.addSourceSpan(definitionSpan);
+
+        var removed = parser.removeLines(Integer.MAX_VALUE);
+
+        assertThat(removed).isEmpty();
+        var definitions = parser.getDefinitions();
+        assertThat(definitions).hasSize(1);
+        assertDef(definitions.get(0), "foo", "/url", null);
+        assertThat(definitions.get(0).getSourceSpans()).containsExactly(definitionSpan);
+        assertParagraphLines("", parser);
+        assertThat(parser.getParagraphSourceSpans()).isEmpty();
+    }
+
+    @Test
     void testTitleInvalid() {
         assertParagraph("[foo]: /url (invalid(");
         assertParagraph("[foo]: </url>'title'");

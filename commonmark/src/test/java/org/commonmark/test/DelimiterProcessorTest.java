@@ -66,12 +66,11 @@ public class DelimiterProcessorTest extends RenderingTestCase {
 
     @Test
     public void multipleDelimitersWithSameLengthConflict() {
-        assertThatThrownBy(
-                        () ->
-                                Parser.builder()
-                                        .customDelimiterProcessor(new OneDelimiterProcessor())
-                                        .customDelimiterProcessor(new OneDelimiterProcessor())
-                                        .build())
+        assertThatThrownBy(() ->
+                        Parser.builder()
+                                .customDelimiterProcessor(new OneDelimiterProcessor())
+                                .customDelimiterProcessor(new OneDelimiterProcessor())
+                                .build())
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
