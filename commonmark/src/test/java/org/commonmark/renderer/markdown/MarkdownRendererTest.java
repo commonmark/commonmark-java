@@ -7,7 +7,6 @@ import java.util.Set;
 import org.commonmark.node.*;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.NodeRenderer;
-import org.commonmark.renderer.html.HtmlRenderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -293,11 +292,40 @@ public class MarkdownRendererTest {
     }
 
     @Test
-    public void testEmphasisDelimiterNextToSameLiteralCharacter() {
-        // When emphasis directly follows the same literal delimiter character (here a literal "*"),
-        // reusing the parsed delimiter would merge the delimiter runs and change the meaning on a
-        // re-parse. A different delimiter needs to be chosen so the Markdown round-trips.
-        assertStableRendering("*****Hello*world****\n");
+    public void testEmphasisWithUnescapedDelimiterCharacters() {
+        // The leading "**" is not part of the emphasis, but escaping it would change the length of
+        // the delimiter run and with that the nesting of the emphasis.
+        assertRoundTrip("*****Hello*world****\n");
+        // Escaped delimiter characters need to stay escaped.
+        assertRoundTrip("\\**foo*bar\n");
+        assertRoundTrip("\\*\\**a*b*foo*\n");
+        assertRoundTrip("foo_bar_baz \\_foo\\_\n");
+        assertRoundTrip("foo __*__\n");
+        assertRoundTrip("*foo __bar *baz bim__ bam*\n");
+        // At the start of a line, they could start a list item or thematic break
+        assertThat(parseAndRender("Foo\n    ***\n")).isEqualTo("Foo\n\\*\\*\\*\n");
+        assertThat(parseAndRender("Foo\n    * bar\n")).isEqualTo("Foo\n\\* bar\n");
+        assertThat(parseAndRender("Foo\n    *\n")).isEqualTo("Foo\n\\*\n");
+    }
+
+    @Test
+    public void testConstructedTextEscapesDelimiterCharacters() {
+        Paragraph paragraph = new Paragraph();
+        paragraph.appendChild(new Text("**"));
+        Emphasis emphasis = new Emphasis("*");
+        emphasis.appendChild(new Text("foo"));
+        paragraph.appendChild(emphasis);
+        Document document = new Document();
+        document.appendChild(paragraph);
+        assertThat(render(document)).isEqualTo("\\*\\**foo*\n");
+
+        // Changing the literal of a parsed text node drops the information about unescaped
+        // delimiters, as it doesn't match the new literal anymore.
+        Node parsed = parse("foo*bar\n");
+        Text text = (Text) parsed.getFirstChild().getFirstChild();
+        assertThat(render(parsed)).isEqualTo("foo*bar\n");
+        text.setLiteral("foo*baz");
+        assertThat(render(parsed)).isEqualTo("foo\\*baz\n");
     }
 
     @Test
@@ -450,17 +478,6 @@ public class MarkdownRendererTest {
     private void assertRoundTrip(String input) {
         String rendered = parseAndRender(input);
         assertThat(rendered).isEqualTo(input);
-    }
-
-    // Checks that rendering to Markdown and parsing it again produces the same HTML, i.e. that the
-    // Markdown round-trip preserves the meaning even if the rendered Markdown differs from the
-    // input.
-    private void assertStableRendering(String input) {
-        HtmlRenderer htmlRenderer = HtmlRenderer.builder().build();
-        String expectedHtml = htmlRenderer.render(parse(input));
-        String markdown = parseAndRender(input);
-        String actualHtml = htmlRenderer.render(parse(markdown));
-        assertThat(actualHtml).isEqualTo(expectedHtml);
     }
 
     private String parseAndRender(String source) {
