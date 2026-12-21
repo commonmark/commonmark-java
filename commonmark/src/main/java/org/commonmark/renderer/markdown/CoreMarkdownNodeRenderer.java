@@ -1,6 +1,7 @@
 package org.commonmark.renderer.markdown;
 
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -335,9 +336,14 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
 
     @Override
     public void visit(StrongEmphasis strongEmphasis) {
-        writer.raw("**");
+        // Use delimiter that was parsed if available, so adjacent delimiter runs stay the same
+        String delimiter = strongEmphasis.getOpeningDelimiter();
+        if (delimiter == null) {
+            delimiter = "**";
+        }
+        writer.raw(delimiter);
         super.visit(strongEmphasis);
-        writer.raw("**");
+        writer.raw(delimiter);
     }
 
     @Override
@@ -381,7 +387,13 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         // So currently, when in doubt, we escape. For special characters only occurring at the
         // beginning of a line, we only escape them then (we wouldn't want to escape every `.` for
         // example).
+        //
+        // The exception are delimiter characters (e.g. `*`) that the parser recorded as unescaped
+        // (see Text#getUnescapedDelimiters). Those need to be written unescaped again, because
+        // escaping them changes the length of delimiter runs, which can change how the surrounding
+        // emphasis is parsed (e.g. `*****Hello*world****`).
         String literal = text.getLiteral();
+        String fullLiteral = literal;
         if (writer.isAtLineStart() && !literal.isEmpty()) {
             char c = literal.charAt(0);
             switch (c) {
@@ -461,19 +473,83 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         }
 
         CharMatcher escape = text.getParent() instanceof Heading ? textEscapeInHeading : textEscape;
+        int offset = fullLiteral.length() - literal.length();
+        BitSet unescaped = getUnescapedEmphasisDelimiters(text, fullLiteral);
 
         if (literal.endsWith("!") && text.getNext() instanceof Link) {
             // If we wrote the `!` unescaped, it would turn the link into an image instead.
-            writer.text(literal.substring(0, literal.length() - 1), escape);
+            writeText(literal.substring(0, literal.length() - 1), offset, unescaped, escape);
             writer.raw("\\!");
         } else if ((literal.endsWith(" ") || literal.endsWith("\t")) && isAtLineEnd(text)) {
             // Spaces and tabs at the end of a line are removed when parsing, so write the last one
             // as a character reference.
-            writer.text(literal.substring(0, literal.length() - 1), escape);
+            writeText(literal.substring(0, literal.length() - 1), offset, unescaped, escape);
             writer.raw(literal.endsWith(" ") ? "&#32;" : "&#9;");
         } else {
-            writer.text(literal, escape);
+            writeText(literal, offset, unescaped, escape);
         }
+    }
+
+    private BitSet getUnescapedEmphasisDelimiters(Text text, String literal) {
+        BitSet unescaped = text.getUnescapedDelimiters();
+        // Only emphasis delimiters, other delimiter characters (e.g. from extensions) stay escaped
+        for (int i = unescaped.nextSetBit(0); i >= 0; i = unescaped.nextSetBit(i + 1)) {
+            char c = literal.charAt(i);
+            if (c != '*' && c != '_') {
+                unescaped.clear(i);
+            }
+        }
+        boolean trailingWhitespace = literal.endsWith(" ") || literal.endsWith("\t");
+        if (!unescaped.isEmpty()
+                && (text.getNext() instanceof HardLineBreak
+                        || (trailingWhitespace && isAtLineEnd(text)))) {
+            // What follows at the end of a line is not always written the same way as in the source
+            // (e.g. a hard line break with a backslash is written as spaces, trailing spaces are
+            // written as character references). That would change whether the characters before it
+            // can open or close emphasis, so escape them.
+            int i = literal.length() - 1;
+            while (i >= 0 && (literal.charAt(i) == ' ' || literal.charAt(i) == '\t')) {
+                i--;
+            }
+            for (; i >= 0 && unescaped.get(i); i--) {
+                unescaped.clear(i);
+            }
+        }
+        if (!unescaped.isEmpty() && writer.isAtLineStart() && unescaped.get(0)) {
+            // At the start of a line, the characters could start a bullet list item or a thematic
+            // break, e.g. when the text was indented in the source. Characters around whitespace
+            // can't open or close emphasis, so escaping them there doesn't change the emphasis.
+            Node next = text.getNext();
+            boolean atLineEnd =
+                    next == null || next instanceof SoftLineBreak || next instanceof HardLineBreak;
+            char c = literal.charAt(0);
+            if (c == '*'
+                    && (literal.length() == 1
+                            ? atLineEnd
+                            : literal.charAt(1) == ' ' || literal.charAt(1) == '\t')) {
+                unescaped.clear(0);
+            } else if (atLineEnd && literal.matches("[*_ \t]+")) {
+                unescaped.clear();
+            }
+        }
+        return unescaped;
+    }
+
+    /**
+     * Write {@code s} (which starts at {@code offset} in the text's literal) with escaping, except
+     * for the characters at the positions in {@code unescaped}, which are written as-is.
+     */
+    private void writeText(String s, int offset, BitSet unescaped, CharMatcher escape) {
+        int start = 0;
+        for (int i = unescaped.nextSetBit(offset);
+                i >= 0 && i - offset < s.length();
+                i = unescaped.nextSetBit(i + 1)) {
+            int index = i - offset;
+            writer.text(s.substring(start, index), escape);
+            writer.raw(s.charAt(index));
+            start = index + 1;
+        }
+        writer.text(s.substring(start), escape);
     }
 
     private static boolean isAtLineEnd(Text text) {

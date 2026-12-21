@@ -292,6 +292,43 @@ public class MarkdownRendererTest {
     }
 
     @Test
+    public void testEmphasisWithUnescapedDelimiterCharacters() {
+        // The leading "**" is not part of the emphasis, but escaping it would change the length of
+        // the delimiter run and with that the nesting of the emphasis.
+        assertRoundTrip("*****Hello*world****\n");
+        // Escaped delimiter characters need to stay escaped.
+        assertRoundTrip("\\**foo*bar\n");
+        assertRoundTrip("\\*\\**a*b*foo*\n");
+        assertRoundTrip("foo_bar_baz \\_foo\\_\n");
+        assertRoundTrip("foo __*__\n");
+        assertRoundTrip("*foo __bar *baz bim__ bam*\n");
+        // At the start of a line, they could start a list item or thematic break
+        assertThat(parseAndRender("Foo\n    ***\n")).isEqualTo("Foo\n\\*\\*\\*\n");
+        assertThat(parseAndRender("Foo\n    * bar\n")).isEqualTo("Foo\n\\* bar\n");
+        assertThat(parseAndRender("Foo\n    *\n")).isEqualTo("Foo\n\\*\n");
+    }
+
+    @Test
+    public void testConstructedTextEscapesDelimiterCharacters() {
+        Paragraph paragraph = new Paragraph();
+        paragraph.appendChild(new Text("**"));
+        Emphasis emphasis = new Emphasis("*");
+        emphasis.appendChild(new Text("foo"));
+        paragraph.appendChild(emphasis);
+        Document document = new Document();
+        document.appendChild(paragraph);
+        assertThat(render(document)).isEqualTo("\\*\\**foo*\n");
+
+        // Changing the literal of a parsed text node drops the information about unescaped
+        // delimiters, as it doesn't match the new literal anymore.
+        Node parsed = parse("foo*bar\n");
+        Text text = (Text) parsed.getFirstChild().getFirstChild();
+        assertThat(render(parsed)).isEqualTo("foo*bar\n");
+        text.setLiteral("foo*baz");
+        assertThat(render(parsed)).isEqualTo("foo\\*baz\n");
+    }
+
+    @Test
     public void testLinks() {
         assertRoundTrip("[link](/uri)\n");
         assertRoundTrip("[link](/uri \"title\")\n");

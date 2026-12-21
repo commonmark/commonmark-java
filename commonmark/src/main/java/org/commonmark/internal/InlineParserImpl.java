@@ -755,8 +755,14 @@ public class InlineParserImpl implements InlineParser, InlineParserState {
         List<Text> delimiters = new ArrayList<>();
         scanner.setPosition(start);
         Position positionBefore = start;
+        BitSet unescaped = new BitSet();
+        unescaped.set(0);
         while (scanner.next(delimiterChar)) {
-            delimiters.add(text(scanner.getSource(positionBefore, scanner.position())));
+            Text delimiter = text(scanner.getSource(positionBefore, scanner.position()));
+            // Remember that the character was not escaped, so that it can be rendered the same way
+            // if it doesn't end up being used for emphasis (see Text#getUnescapedDelimiters).
+            delimiter.setUnescapedDelimiters(unescaped);
+            delimiters.add(delimiter);
             positionBefore = scanner.position();
         }
 
@@ -1047,6 +1053,7 @@ public class InlineParserImpl implements InlineParser, InlineParserState {
         if (first != null && last != null && first != last) {
             StringBuilder sb = new StringBuilder(textLength);
             sb.append(first.getLiteral());
+            BitSet unescapedDelimiters = first.getUnescapedDelimiters();
             SourceSpans sourceSpans = null;
             if (includeSourceSpans) {
                 sourceSpans = new SourceSpans();
@@ -1055,7 +1062,12 @@ public class InlineParserImpl implements InlineParser, InlineParserState {
             Node node = first.getNext();
             Node stop = last.getNext();
             while (node != stop) {
-                sb.append(((Text) node).getLiteral());
+                Text text = (Text) node;
+                BitSet unescaped = text.getUnescapedDelimiters();
+                for (int i = unescaped.nextSetBit(0); i >= 0; i = unescaped.nextSetBit(i + 1)) {
+                    unescapedDelimiters.set(sb.length() + i);
+                }
+                sb.append(text.getLiteral());
                 if (sourceSpans != null) {
                     sourceSpans.addAll(node.getSourceSpans());
                 }
@@ -1066,6 +1078,7 @@ public class InlineParserImpl implements InlineParser, InlineParserState {
             }
             String literal = sb.toString();
             first.setLiteral(literal);
+            first.setUnescapedDelimiters(unescapedDelimiters);
             if (sourceSpans != null) {
                 first.setSourceSpans(sourceSpans.getSourceSpans());
             }
