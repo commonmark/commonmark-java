@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import org.commonmark.Extension;
@@ -46,6 +47,27 @@ public class AlertsTest extends RenderingTestCase {
     private void assertRenderingCustomTitles(String source, String expectedResult) {
         assertThat(HTML_RENDERER_CUSTOM_TITLES.render(PARSER_CUSTOM_TITLES.parse(source)))
                 .isEqualTo(expectedResult);
+    }
+
+    @Test
+    public void typeInTurkishLocale() {
+        var defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            assertRendering(
+                    """
+                    > [!TIP]
+                    > Body
+                    """,
+                    """
+                    <div class="markdown-alert markdown-alert-tip" data-alert-type="tip">
+                    <p class="markdown-alert-title">Tip</p>
+                    <p>Body</p>
+                    </div>
+                    """);
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     // Custom types

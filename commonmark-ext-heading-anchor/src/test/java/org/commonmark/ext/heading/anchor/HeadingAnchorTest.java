@@ -1,5 +1,8 @@
 package org.commonmark.ext.heading.anchor;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Locale;
 import java.util.Set;
 import org.commonmark.Extension;
 import org.commonmark.parser.Parser;
@@ -157,6 +160,24 @@ public class HeadingAnchorTest extends RenderingTestCase {
                 """
                 <h1 id="product\u036D\u036B">Product\u036D\u036B</h1>
                 """);
+    }
+
+    @Test
+    public void testTurkishLocale() {
+        var defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            assertRendering(
+                    """
+                    # TITLE
+                    """,
+                    """
+                    <h1 id="title">TITLE</h1>
+                    """);
+            assertThat(IdGenerator.builder().build().generateId("TITLE")).isEqualTo("title");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @Override

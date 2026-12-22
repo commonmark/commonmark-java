@@ -1,6 +1,7 @@
 package org.commonmark.ext.heading.anchor;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -98,7 +99,7 @@ public class IdGenerator {
      * @param text Text to normalize to an ID
      */
     private String normalizeText(String text) {
-        String firstPassNormalising = text.toLowerCase().replace(" ", "-");
+        String firstPassNormalising = text.toLowerCase(Locale.ROOT).replace(" ", "-");
 
         StringBuilder sb = new StringBuilder();
         Matcher matcher = allowedCharacters.matcher(firstPassNormalising);

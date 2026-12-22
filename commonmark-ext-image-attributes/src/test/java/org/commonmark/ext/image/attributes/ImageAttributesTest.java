@@ -3,6 +3,7 @@ package org.commonmark.ext.image.attributes;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import org.commonmark.Extension;
 import org.commonmark.node.Node;
@@ -155,6 +156,19 @@ public class ImageAttributesTest extends RenderingTestCase {
         Paragraph block = (Paragraph) document.getFirstChild();
         Node text = block.getFirstChild();
         assertThat(text.getSourceSpans()).isEqualTo(List.of(SourceSpan.of(0, 0, 0, 19)));
+    }
+
+    @Test
+    public void upperCaseAttributeInTurkishLocale() {
+        var defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            assertRendering(
+                    "![text](/url.png){WIDTH=5}",
+                    "<p><img src=\"/url.png\" alt=\"text\" WIDTH=\"5\" /></p>\n");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @Override

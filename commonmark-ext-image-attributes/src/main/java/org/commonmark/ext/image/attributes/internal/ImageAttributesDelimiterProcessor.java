@@ -63,7 +63,8 @@ public class ImageAttributesDelimiterProcessor implements DelimiterProcessor {
         String attributes = content.toString();
         for (String s : attributes.split("\\s+")) {
             String[] attribute = s.split("=");
-            if (attribute.length > 1 && SUPPORTED_ATTRIBUTES.contains(attribute[0].toLowerCase())) {
+            if (attribute.length > 1
+                    && SUPPORTED_ATTRIBUTES.contains(attribute[0].toLowerCase(Locale.ROOT))) {
                 attributesMap.put(attribute[0], attribute[1]);
             } else {
                 // This attribute is not supported, so stop here (no need to check any further

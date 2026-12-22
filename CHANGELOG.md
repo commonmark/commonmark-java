@@ -17,6 +17,10 @@ with the exception that 0.x versions can break between minor versions.
   the output is parsed again (#501).
 - HTML rendering: an HTML block that ends with a blank line (e.g. an unclosed
   `<!--` or `<pre>` at the end of a list item) no longer loses that blank line.
+- Lowercasing no longer depends on the default locale. With a Turkish default locale,
+  alert CSS classes and heading IDs contained a dotless `ı`, `DefaultUrlSanitizer`
+  dropped URLs with an upper case scheme such as `MAILTO:`, and upper case image
+  attribute names were ignored.
 
 ## [0.33.0] - 2026-11-20
 ### Added
