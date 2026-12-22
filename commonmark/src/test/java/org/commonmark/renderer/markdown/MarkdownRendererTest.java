@@ -240,6 +240,13 @@ public class MarkdownRendererTest {
         // Escaped whitespace, wow
         assertRoundTrip("&#9;foo\n");
         assertRoundTrip("&#32;   foo\n");
+        assertRoundTrip("# foo bar\n");
+        assertRoundTrip("# *foo* bar\n");
+        assertRoundTrip("# 1. foo\n");
+        assertRoundTrip("# - foo\n");
+        assertRoundTrip("# &#32;\n");
+        assertRoundTrip("# &#32;foo\n");
+        assertRoundTrip("## &#9;bar\n");
         // Whitespace at the end of a line is removed when parsing
         assertRoundTrip("foo&#9;\n");
         assertRoundTrip("# foo&#32;\n");

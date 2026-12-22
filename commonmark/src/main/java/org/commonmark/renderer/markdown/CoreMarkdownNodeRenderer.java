@@ -382,7 +382,13 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
         // beginning of a line, we only escape them then (we wouldn't want to escape every `.` for
         // example).
         String literal = text.getLiteral();
-        if (writer.isAtLineStart() && !literal.isEmpty()) {
+        // After the ATX heading marker we're no longer at the start of the line, but leading
+        // spaces and tabs are still removed when parsing.
+        boolean leadingHeadingWhitespace =
+                text.getParent() instanceof Heading
+                        && text.getPrevious() == null
+                        && (literal.startsWith(" ") || literal.startsWith("\t"));
+        if ((writer.isAtLineStart() || leadingHeadingWhitespace) && !literal.isEmpty()) {
             char c = literal.charAt(0);
             switch (c) {
                 case '-':
