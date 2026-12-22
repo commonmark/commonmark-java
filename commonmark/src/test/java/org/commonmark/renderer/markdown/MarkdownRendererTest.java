@@ -193,6 +193,46 @@ public class MarkdownRendererTest {
         assertRendering(source, "10001. \n10002. \n", render(doc));
     }
 
+    @Test
+    public void testBulletListsNextToEachOther() {
+        // Only a link reference definition (not rendered) is between the lists. With the same
+        // marker, the second list would be parsed as more items of the first one.
+        assertThat(parseAndRender("- a\n\n[foo]: /url\n\n- b\n")).isEqualTo("- a\n\n+ b\n");
+        assertThat(parseAndRender("* a\n\n[foo]: /url\n\n* b\n")).isEqualTo("* a\n\n+ b\n");
+        assertThat(parseAndRender("+ a\n\n[foo]: /url\n\n+ b\n")).isEqualTo("+ a\n\n- b\n");
+        assertThat(parseAndRender("- a\n\n[foo]: /url\n\n- b\n\n[bar]: /url\n\n- c\n"))
+                .isEqualTo("- a\n\n+ b\n\n- c\n");
+        // The other marker must not turn an item starting with a thematic break into a break
+        assertThat(parseAndRender("- a\n\n[foo]: /url\n\n- ***\n")).isEqualTo("- a\n\n+ ***\n");
+        assertThat(parseAndRender("+ a\n\n[foo]: /url\n\n+ ---\n")).isEqualTo("+ a\n\n* ---\n");
+
+        var doc = new Document();
+        for (var text : new String[] {"a", "b"}) {
+            var list = new BulletList();
+            var item = new ListItem();
+            item.appendChild(new Text(text));
+            list.appendChild(item);
+            doc.appendChild(list);
+        }
+        assertRendering("", "- a\n\n+ b\n", render(doc));
+    }
+
+    @Test
+    public void testOrderedListsNextToEachOther() {
+        assertThat(parseAndRender("1. a\n\n[foo]: /url\n\n1. b\n")).isEqualTo("1. a\n\n1) b\n");
+        assertThat(parseAndRender("1) a\n\n[foo]: /url\n\n1) b\n")).isEqualTo("1) a\n\n1. b\n");
+
+        var doc = new Document();
+        for (var text : new String[] {"a", "b"}) {
+            var list = new OrderedList();
+            var item = new ListItem();
+            item.appendChild(new Text(text));
+            list.appendChild(item);
+            doc.appendChild(list);
+        }
+        assertRendering("", "1. a\n\n1) b\n", render(doc));
+    }
+
     // Inlines
 
     @Test
