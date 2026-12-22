@@ -3,6 +3,7 @@ package org.commonmark.test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
@@ -143,6 +144,23 @@ public class HtmlRendererTest {
         paragraph.appendChild(link);
         assertThat(sanitizeUrlsRenderer().render(paragraph))
                 .isEqualTo("<p><a rel=\"nofollow\" href=\"" + image + "\"></a></p>\n");
+    }
+
+    @Test
+    public void sanitizedUrlsShouldAllowSafeProtocolsInTurkishLocale() {
+        var defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.forLanguageTag("tr-TR"));
+        try {
+            Paragraph paragraph = new Paragraph();
+            Link link = new Link();
+            link.setDestination("MAILTO:foo@bar.example.com");
+            paragraph.appendChild(link);
+            assertThat(sanitizeUrlsRenderer().render(paragraph))
+                    .isEqualTo(
+                            "<p><a rel=\"nofollow\" href=\"MAILTO:foo@bar.example.com\"></a></p>\n");
+        } finally {
+            Locale.setDefault(defaultLocale);
+        }
     }
 
     @Test

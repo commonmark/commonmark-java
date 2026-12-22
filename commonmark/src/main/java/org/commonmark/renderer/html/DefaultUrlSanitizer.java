@@ -29,7 +29,7 @@ public class DefaultUrlSanitizer implements UrlSanitizer {
                 case '?': // No protocol.
                     break protocol_loop;
                 case ':':
-                    String protocol = url.substring(0, i).toLowerCase();
+                    String protocol = url.substring(0, i).toLowerCase(Locale.ROOT);
                     if (!protocols.contains(protocol)) {
                         return "";
                     }

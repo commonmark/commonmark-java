@@ -2,6 +2,7 @@ package org.commonmark.ext.heading.anchor.internal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.commonmark.ext.heading.anchor.IdGenerator;
 import org.commonmark.node.*;
@@ -45,7 +46,7 @@ public class HeadingIdAttributeProvider implements AttributeProvider {
             for (String word : wordList) {
                 finalString += word;
             }
-            finalString = finalString.trim().toLowerCase();
+            finalString = finalString.trim().toLowerCase(Locale.ROOT);
 
             attributes.put("id", idGenerator.generateId(finalString));
         }

@@ -2,6 +2,7 @@ package org.commonmark.ext.gfm.alerts.internal;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import org.commonmark.ext.gfm.alerts.Alert;
 import org.commonmark.ext.gfm.alerts.AlertTitle;
@@ -29,7 +30,7 @@ public class AlertHtmlNodeRenderer extends AlertNodeRenderer {
         if (defaultTitle == null) {
             throw new IllegalStateException("Unknown alert type: " + type);
         }
-        var cssClass = type.toLowerCase();
+        var cssClass = type.toLowerCase(Locale.ROOT);
 
         htmlWriter.line();
         var attributes = new LinkedHashMap<String, String>();
