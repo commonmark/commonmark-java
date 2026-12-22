@@ -619,5 +619,13 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
             super.visit(hardLineBreak);
             lineBreak = true;
         }
+
+        @Override
+        public void visit(HtmlInline htmlInline) {
+            // Inline HTML can go over several lines, e.g. a tag with an attribute on the next line
+            if (htmlInline.getLiteral().indexOf('\n') != -1) {
+                lineBreak = true;
+            }
+        }
     }
 }
