@@ -17,6 +17,8 @@ with the exception that 0.x versions can break between minor versions.
   the output is parsed again (#501).
 - HTML rendering: an HTML block that ends with a blank line (e.g. an unclosed
   `<!--` or `<pre>` at the end of a list item) no longer loses that blank line.
+- Footnotes: `MarkdownRenderer` no longer puts the block after an empty footnote
+  definition on the same line, where it became part of the definition.
 
 ## [0.33.0] - 2026-11-20
 ### Added

@@ -51,6 +51,16 @@ public class FootnoteMarkdownRendererTest {
     }
 
     @Test
+    public void testEmptyDefinition() {
+        assertRoundTrip("Test [^1][^2]\n\n[^1]: \n\n[^2]: note\n");
+        assertRoundTrip("Test [^1]\n\n[^1]: \n\nparagraph\n");
+        assertRoundTrip("> Test [^1]\n> \n> [^1]: \n\nparagraph\n");
+        // Only contains a link reference definition, which is not rendered
+        assertThat(parseAndRender("Test [^1]\n\n[^1]: [foo]: /url\n\nparagraph\n"))
+                .isEqualTo("Test [^1]\n\n[^1]: \n\nparagraph\n");
+    }
+
+    @Test
     public void testInline() {
         assertRoundTrip("^[test *foo*]\n");
     }
