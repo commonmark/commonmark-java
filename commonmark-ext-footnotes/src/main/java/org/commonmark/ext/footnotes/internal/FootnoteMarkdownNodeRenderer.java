@@ -63,6 +63,9 @@ public class FootnoteMarkdownNodeRenderer implements NodeRenderer {
 
         writer.pushPrefix("    ");
         renderChildren(def);
+        // Also end the definition if its children wrote nothing. Otherwise the next block would end
+        // up on the same line and become part of the definition.
+        writer.block();
         writer.popPrefix();
     }
 
