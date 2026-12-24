@@ -18,8 +18,9 @@ public class Escaping {
 
     // From RFC 3986 (see "reserved", "unreserved") except don't escape '[' or ']' to be compatible
     // with JS encodeURI
+    // Encode consecutive characters together, stopping before '%' to handle existing escapes.
     private static final Pattern ESCAPE_IN_URI =
-            Pattern.compile("(%[a-fA-F0-9]{0,2}|[^:/?#@!$&'()*+,;=a-zA-Z0-9\\-._~])");
+            Pattern.compile("(%[a-fA-F0-9]{0,2}|[^%:/?#@!$&'()*+,;=a-zA-Z0-9\\-._~]+)");
 
     private static final char[] HEX_DIGITS =
             new char[] {
