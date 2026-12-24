@@ -76,7 +76,12 @@ public class MarkdownRendererTest {
                 "~~~ ~lang",
                 "~~~lang&amp;copy;",
                 "~~~lang&#92;!",
-                "~~~lang&#10;more"
+                "~~~lang&#10;more",
+                "~~~&#32;lang",
+                "~~~lang&#9;",
+                "```&#32;lang",
+                "~~~&#32;",
+                "~~~&#9;&#32;~lang&#32;&#9;"
             })
     public void testFencedCodeInfoRoundTrip(String fenceAndInfo) {
         String fence = fenceAndInfo.substring(0, 3);

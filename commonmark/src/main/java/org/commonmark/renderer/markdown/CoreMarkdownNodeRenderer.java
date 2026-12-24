@@ -210,6 +210,15 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
                 // Backtick fences forbid even backslash-escaped backticks in the info string.
                 escaped = escaped.replace("`", "&#96;");
             }
+            // The parser trims before decoding entities. Protecting just the outermost
+            // characters keeps any adjacent whitespace inside the info string.
+            if (!escaped.isEmpty() && escaped.charAt(0) <= ' ') {
+                escaped = "&#" + (int) escaped.charAt(0) + ";" + escaped.substring(1);
+            }
+            int last = escaped.length() - 1;
+            if (last >= 0 && escaped.charAt(last) <= ' ') {
+                escaped = escaped.substring(0, last) + "&#" + (int) escaped.charAt(last) + ";";
+            }
             if (escaped.startsWith(fenceChar)) {
                 writer.raw(' ');
             }
