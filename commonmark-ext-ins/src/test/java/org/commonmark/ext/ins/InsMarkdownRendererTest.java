@@ -20,6 +20,9 @@ public class InsMarkdownRendererTest {
         assertRoundTrip("++foo++\n");
 
         assertRoundTrip("\\+\\+foo\\+\\+\n");
+
+        // Whitespace next to the delimiters
+        assertRoundTrip("++&#32;foo&#32;++\n");
     }
 
     protected String render(String source) {

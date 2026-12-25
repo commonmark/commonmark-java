@@ -460,6 +460,14 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
             }
         }
 
+        // Emphasis can't start or end with whitespace (e.g. `*foo *` is just text), so write the
+        // whitespace next to the delimiters as a character reference.
+        boolean inDelimiters = text.getParent() instanceof Delimited;
+        if (inDelimiters && text.getPrevious() == null && startsWithWhitespace(literal)) {
+            writer.raw("&#" + (int) literal.charAt(0) + ";");
+            literal = literal.substring(1);
+        }
+
         CharMatcher escape = text.getParent() instanceof Heading ? textEscapeInHeading : textEscape;
 
         if (literal.endsWith("!") && text.getNext() instanceof Link) {
@@ -471,9 +479,20 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
             // as a character reference.
             writer.text(literal.substring(0, literal.length() - 1), escape);
             writer.raw(literal.endsWith(" ") ? "&#32;" : "&#9;");
+        } else if (inDelimiters && text.getNext() == null && endsWithWhitespace(literal)) {
+            writer.text(literal.substring(0, literal.length() - 1), escape);
+            writer.raw("&#" + (int) literal.charAt(literal.length() - 1) + ";");
         } else {
             writer.text(literal, escape);
         }
+    }
+
+    private static boolean startsWithWhitespace(String s) {
+        return !s.isEmpty() && Characters.isWhitespaceCodePoint(s.charAt(0));
+    }
+
+    private static boolean endsWithWhitespace(String s) {
+        return !s.isEmpty() && Characters.isWhitespaceCodePoint(s.charAt(s.length() - 1));
     }
 
     private static boolean isAtLineEnd(Text text) {

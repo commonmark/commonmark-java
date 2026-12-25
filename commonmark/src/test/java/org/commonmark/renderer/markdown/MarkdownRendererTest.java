@@ -292,6 +292,29 @@ public class MarkdownRendererTest {
     }
 
     @Test
+    public void testEmphasisWithWhitespaceNextToDelimiters() {
+        assertRoundTrip("*foo&#32;*\n");
+        assertRoundTrip("**foo &#9;** bar\n");
+        assertRoundTrip("*&#32;foo*\n");
+        assertRoundTrip("**&#9; foo**\n");
+        assertRoundTrip("*&#32;*\n");
+        assertRoundTrip("*&#32;&#32;*\n");
+        // Unicode whitespace, e.g. no-break space
+        assertRoundTrip("*&#160;foo&#160;*\n");
+        // Only the whitespace next to the delimiters
+        assertRoundTrip("*foo `bar` baz*\n");
+        assertRoundTrip("*foo **bar&#32;***\n");
+
+        Document doc = new Document();
+        Paragraph p = new Paragraph();
+        doc.appendChild(p);
+        StrongEmphasis strong = new StrongEmphasis();
+        p.appendChild(strong);
+        strong.appendChild(new Text("Note: "));
+        assertThat(render(doc)).isEqualTo("**Note:&#32;**\n");
+    }
+
+    @Test
     public void testLinks() {
         assertRoundTrip("[link](/uri)\n");
         assertRoundTrip("[link](/uri \"title\")\n");
