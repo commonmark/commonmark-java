@@ -22,6 +22,9 @@ public class StrikethroughMarkdownRendererTest {
         assertRoundTrip("~~f\\~oo~~ ~~bar~~\n");
 
         assertRoundTrip("\\~foo\\~\n");
+
+        // Whitespace next to the delimiters
+        assertRoundTrip("~&#32;foo~ ~~bar&#32;~~\n");
     }
 
     protected String render(String source) {
