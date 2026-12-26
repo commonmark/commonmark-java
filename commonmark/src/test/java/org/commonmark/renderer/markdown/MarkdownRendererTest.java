@@ -105,6 +105,27 @@ public class MarkdownRendererTest {
     }
 
     @Test
+    public void testBlockQuotesInTightLists() {
+        // The list is tight, but the blocks in the quote still need blank lines between them,
+        // otherwise the paragraphs would be parsed as a single one.
+        assertRoundTrip("- > foo\n  > \n  > bar\n- baz\n");
+        assertRoundTrip("1. > foo\n   > \n   > bar\n2. baz\n");
+        assertRoundTrip("- > > foo\n  > > \n  > > bar\n- baz\n");
+        // Here, the paragraph would even become a Setext heading
+        assertRoundTrip("- > foo\n  > \n  > ---\n- bar\n");
+
+        // Tight list in the quote, which has to stay tight
+        assertRoundTrip("- > - foo\n  > - bar\n  > \n  > baz\n- qux\n");
+        // Blocks after the quote are part of the outer list again, which has to stay tight
+        assertRoundTrip("- > foo\n  > \n  > bar\n  - baz\n- qux\n");
+
+        // Single block, nothing to separate
+        assertRoundTrip("- > foo\n  > bar\n- baz\n");
+        // Loose list
+        assertRoundTrip("- > foo\n  > \n  > bar\n\n- baz\n");
+    }
+
+    @Test
     public void testBulletListItems() {
         assertRoundTrip("* foo\n");
         assertRoundTrip("- foo\n");

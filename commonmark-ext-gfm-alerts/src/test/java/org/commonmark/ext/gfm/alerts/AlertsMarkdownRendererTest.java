@@ -87,6 +87,18 @@ public class AlertsMarkdownRendererTest {
         assertRoundTrip(input);
     }
 
+    @Test
+    public void nestedAlertInTightList() {
+        var extension = AlertsExtension.builder().allowNestedAlerts(true).build();
+
+        var parser = Parser.builder().extensions(Set.of(extension)).build();
+        var renderer = MarkdownRenderer.builder().extensions(Set.of(extension)).build();
+        // The list is tight, but the blocks in the alert still need a blank line between them
+        var input = "- > [!NOTE]\n  > First\n  > \n  > Second\n  - Nested\n- Item\n";
+
+        assertRoundTrip(input, parser, renderer);
+    }
+
     // Custom titles
 
     @Test

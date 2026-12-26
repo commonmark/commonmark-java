@@ -12,6 +12,9 @@ with the exception that 0.x versions can break between minor versions.
   fenced code block, HTML block) now ends the table, also when it contains a pipe.
   Before, such a line was parsed as a table row. An indented code block still can not
   interrupt a table, like it can not interrupt a paragraph.
+- `MarkdownRenderer`: keep the blank lines between the blocks of a block quote or
+  alert that is in a tight list, so that e.g. two paragraphs don't become one when the
+  output is parsed again.
 - `MarkdownRenderer`: escape a `+` at the start of a line and a `~~~` at the start of
   a line in text, so they are not parsed as a bullet list or a fenced code block when
   the output is parsed again (#501).

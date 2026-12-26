@@ -32,7 +32,10 @@ public class AlertMarkdownNodeRenderer extends AlertNodeRenderer {
 
         if (alert.hasBody()) {
             writer.line();
+            // A tight list around the alert only affects the alert itself, not the blocks in it
+            writer.pushTight(false);
             renderChildren(alert);
+            writer.popTight();
         }
 
         writer.popPrefix();

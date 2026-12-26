@@ -231,7 +231,10 @@ public class CoreMarkdownNodeRenderer extends AbstractVisitor implements NodeRen
     public void visit(BlockQuote blockQuote) {
         writer.writePrefix("> ");
         writer.pushPrefix("> ");
+        // A tight list around the quote only affects the quote itself, not the blocks in it
+        writer.pushTight(false);
         visitChildren(blockQuote);
+        writer.popTight();
         writer.popPrefix();
         writer.block();
     }
