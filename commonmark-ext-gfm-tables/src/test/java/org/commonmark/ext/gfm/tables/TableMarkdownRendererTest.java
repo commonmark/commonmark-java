@@ -72,6 +72,13 @@ public class TableMarkdownRendererTest {
     }
 
     @Test
+    public void testWhitespaceAtCellEdges() {
+        String input = "|&#32;Key|Value&#9;|\n|---|---|\n|&#32;|&#9;|\n|&#9; a &#32;|b c|\n";
+        assertRoundTrip(input);
+        assertThat(render(renderAligned(input, null))).isEqualTo(input);
+    }
+
+    @Test
     public void testAlignedBasicTable() {
         String input = "| A |B|\n|---|---|\n| 1 |200|\n| longer | x |\n";
         String expected =
