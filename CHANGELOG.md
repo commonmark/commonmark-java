@@ -8,6 +8,9 @@ with the exception that 0.x versions can break between minor versions.
 
 ## [Unreleased]
 ### Fixed
+- YAML front matter Markdown rendering: quote values that start with a YAML indicator
+  character (e.g. `'#fff'` or `'*.md'`) or end with `:`. Written without quotes they are
+  read as a comment or alias, or are invalid YAML.
 - GFM tables: a line that starts another block (a list item, block quote, heading,
   fenced code block, HTML block) now ends the table, also when it contains a pipe.
   Before, such a line was parsed as a table row. An indented code block still can not
