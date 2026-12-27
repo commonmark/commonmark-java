@@ -7,9 +7,11 @@ import java.util.Locale;
 import java.util.function.Function;
 import org.commonmark.ext.gfm.tables.*;
 import org.commonmark.node.Node;
+import org.commonmark.node.Text;
 import org.commonmark.renderer.markdown.MarkdownNodeRendererContext;
 import org.commonmark.renderer.markdown.MarkdownWriter;
 import org.commonmark.text.AsciiMatcher;
+import org.commonmark.text.Characters;
 
 /**
  * The Table node renderer that is needed for rendering GFM tables (GitHub Flavored Markdown) to
@@ -115,13 +117,7 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
                     alignments.add(alignment);
                     colWidths.set(c, Math.max(colWidths.get(c), minDelimiterWidth(alignment)));
                 }
-                writer.pushRawEscape(pipe);
-                String rawText;
-                try {
-                    rawText = writer.capture(() -> renderChildren(cell));
-                } finally {
-                    writer.popRawEscape();
-                }
+                String rawText = renderCellText(cell);
                 int width = Math.max(0, columnWidthCalculator.apply(rawText));
                 colWidths.set(c, Math.max(colWidths.get(c), width));
                 cells.add(new RenderedCell(rawText, width));
@@ -263,13 +259,47 @@ public class TableMarkdownNodeRenderer extends TableNodeRenderer {
             columns.add(node.getAlignment());
         }
         writer.raw("|");
-        writer.pushRawEscape(pipe);
-        renderChildren(node);
-        writer.popRawEscape();
+        if (hasEdgeWhitespace(node.getFirstChild(), true)
+                || hasEdgeWhitespace(node.getLastChild(), false)) {
+            writer.raw(renderCellText(node));
+        } else {
+            renderCellContents(node);
+        }
         // Even a doubled backslash escapes the next pipe when the table is split into cells.
         if (writer.getLastChar() == '\\') {
             writer.raw(' ');
         }
+    }
+
+    private static boolean hasEdgeWhitespace(Node node, boolean start) {
+        if (!(node instanceof Text)) {
+            return false;
+        }
+        String text = ((Text) node).getLiteral();
+        return !text.isEmpty() && Characters.isSpaceOrTab(text, start ? 0 : text.length() - 1);
+    }
+
+    private void renderCellContents(TableCell cell) {
+        writer.pushRawEscape(pipe);
+        try {
+            renderChildren(cell);
+        } finally {
+            writer.popRawEscape();
+        }
+    }
+
+    private String renderCellText(TableCell cell) {
+        String text = writer.capture(() -> renderCellContents(cell));
+        // The table parser trims spaces and tabs before parsing inlines. A character reference
+        // at each edge keeps any whitespace between them intact.
+        if (Characters.isSpaceOrTab(text, 0)) {
+            text = (text.charAt(0) == ' ' ? "&#32;" : "&#9;") + text.substring(1);
+        }
+        int last = text.length() - 1;
+        if (last >= 0 && Characters.isSpaceOrTab(text, last)) {
+            text = text.substring(0, last) + (text.charAt(last) == ' ' ? "&#32;" : "&#9;");
+        }
+        return text;
     }
 
     private void renderChildren(Node parent) {
