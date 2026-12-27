@@ -67,6 +67,17 @@ public class PathologicalTest extends CoreRenderingTestCase {
     }
 
     @Test
+    public void linksAfterUnmatchedEmphasisOpeners() {
+        // Each link processes the delimiters inside it, which must not cost a walk over all the
+        // delimiters before it.
+        assertRendering(
+                "*a [b](c) ".repeat(x),
+                "<p>"
+                        + "*a <a href=\"c\">b</a> ".repeat(x - 1)
+                        + "*a <a href=\"c\">b</a></p>\n");
+    }
+
+    @Test
     public void mismatchedOpenersAndClosers() {
         assertRendering("*a_ ".repeat(x), "<p>" + "*a_ ".repeat(x - 1) + "*a_</p>\n");
     }
