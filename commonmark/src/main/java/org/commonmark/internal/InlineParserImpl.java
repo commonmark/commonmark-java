@@ -810,7 +810,9 @@ public class InlineParserImpl implements InlineParser, InlineParserState {
         // method.
 
         // find first closer above stackBottom:
-        Delimiter closer = lastDelimiter;
+        // If nothing was added after stackBottom, there is none. Walking back would not stop at
+        // stackBottom then and cost a pass over the whole stack.
+        Delimiter closer = lastDelimiter == stackBottom ? null : lastDelimiter;
         while (closer != null && closer.previous != stackBottom) {
             closer = closer.previous;
         }
