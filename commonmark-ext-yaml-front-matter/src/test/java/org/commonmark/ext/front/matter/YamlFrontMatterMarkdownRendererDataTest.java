@@ -201,6 +201,37 @@ public class YamlFrontMatterMarkdownRendererDataTest
         assertRenderedEquals(doc, "---\nkey: '\"quotes within value\"'\n---\n\nMarkdown content\n");
     }
 
+    @Test
+    public void testValuesStartingWithIndicatorCharacter() {
+        for (var value :
+                List.of(
+                        "#fff",
+                        "*.md",
+                        "&co",
+                        "!important",
+                        "|",
+                        "> 1",
+                        "%20",
+                        "@name",
+                        "`x`",
+                        ",",
+                        "]",
+                        "}")) {
+            var input = "---\nkey: '" + value + "'\n---\n\nMarkdown content\n";
+            assertRoundTrip(input);
+        }
+    }
+
+    @Test
+    public void testListValueStartingWithIndicatorCharacter() {
+        assertRoundTrip("---\ntags:\n  - '#java'\n  - markdown\n---\n\nMarkdown content\n");
+    }
+
+    @Test
+    public void testValueEndingWithColon() {
+        assertRoundTrip("---\nkey: 'Note:'\n---\n\nMarkdown content\n");
+    }
+
     private Document buildDocumentWithFrontMatter(List<YamlFrontMatterNode> frontMatterNodes) {
         var doc = new Document();
 

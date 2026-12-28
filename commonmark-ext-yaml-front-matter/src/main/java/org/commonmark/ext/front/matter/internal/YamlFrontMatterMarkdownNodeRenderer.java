@@ -99,6 +99,10 @@ public class YamlFrontMatterMarkdownNodeRenderer extends YamlFrontMatterNodeRend
         return value.isEmpty()
                 // Key/value separator
                 || value.contains(": ")
+                || value.endsWith(":")
+                // Other characters that a plain value can't start with, see
+                // https://yaml.org/spec/1.2.2/#53-indicator-characters
+                || "#&*!|>%@`,]}".indexOf(value.charAt(0)) >= 0
                 // Comment indicator
                 || value.contains(" #")
                 // List indicator
