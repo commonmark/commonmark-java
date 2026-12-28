@@ -39,6 +39,16 @@ public class HeadingIdAttributeProvider implements AttributeProvider {
                         public void visit(Code code) {
                             wordList.add(code.getLiteral());
                         }
+
+                        @Override
+                        public void visit(SoftLineBreak softLineBreak) {
+                            wordList.add(" ");
+                        }
+
+                        @Override
+                        public void visit(HardLineBreak hardLineBreak) {
+                            wordList.add(" ");
+                        }
                     });
 
             String finalString = "";
