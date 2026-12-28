@@ -159,6 +159,30 @@ public class HeadingAnchorTest extends RenderingTestCase {
                 """);
     }
 
+    @Test
+    public void testSetextHeadingWithSoftLineBreak() {
+        assertRendering(
+                """
+                foo
+                bar
+                ===
+                """,
+                """
+                <h1 id="foo-bar">foo
+                bar</h1>
+                """);
+    }
+
+    @Test
+    public void testSetextHeadingWithHardLineBreak() {
+        assertRendering(
+                "foo  \nbar\n===\n",
+                """
+                <h1 id="foo-bar">foo<br />
+                bar</h1>
+                """);
+    }
+
     @Override
     protected String render(String source) {
         return RENDERER.render(PARSER.parse(source));
