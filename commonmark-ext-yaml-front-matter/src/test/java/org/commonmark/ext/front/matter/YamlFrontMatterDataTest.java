@@ -172,6 +172,26 @@ public class YamlFrontMatterDataTest extends YamlFrontMatterTestCase {
     }
 
     @Test
+    public void literalValueWithColonLines() {
+        final String input =
+                """
+                ---
+                literal: |
+                  Note: this line is text
+                  https://example.com/
+                other: value
+                ---
+                """;
+
+        Map<String, List<String>> data = getFrontMatterData(input);
+
+        assertThat(data).containsOnlyKeys("literal", "other");
+        assertThat(data.get("literal"))
+                .containsExactly("Note: this line is text\nhttps://example.com/");
+        assertThat(data.get("other")).containsExactly("value");
+    }
+
+    @Test
     public void empty() {
         final String input =
                 """

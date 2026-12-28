@@ -16,6 +16,7 @@ public class YamlSubsetParser implements FrontMatterParser {
 
     private boolean inLiteral;
     private String currentKey;
+    private int currentKeyIndent;
     private List<StringBuilder> currentValues;
 
     public YamlSubsetParser() {
@@ -27,13 +28,15 @@ public class YamlSubsetParser implements FrontMatterParser {
     @Override
     public void onNextLine(YamlFrontMatterBlock block, SourceLine line) {
         Matcher matcher = REGEX_METADATA.matcher(line.getContent());
-        if (matcher.matches()) {
+        // A line indented more than a literal's key is text of the literal, even with a colon.
+        if (matcher.matches() && !(inLiteral && matcher.start(1) > currentKeyIndent)) {
             if (currentKey != null) {
                 block.appendChild(createNode());
             }
 
             inLiteral = false;
             currentKey = matcher.group(1);
+            currentKeyIndent = matcher.start(1);
             currentValues = new ArrayList<>();
             String value = matcher.group(2);
             if ("|".equals(value)) {
