@@ -486,6 +486,47 @@ public class TextContentRendererTest {
     }
 
     @Test
+    public void textContentCodeBlockInList() {
+        var fenced =
+                """
+                1. foo
+                   ```
+                   if (a) {
+                     b();
+                   }
+                   ```
+                2. bar
+                """;
+        assertCompact(fenced, "1. foo\n   if (a) {\n     b();\n   }\n2. bar");
+        assertSeparate(fenced, "1. foo\n   if (a) {\n     b();\n   }\n2. bar");
+        assertStripped(fenced, "1. foo if (a) { b(); } 2. bar");
+
+        var indented =
+                """
+                - foo
+                  - bar
+
+                        a
+                        b
+                """;
+        assertCompact(indented, "- foo\n  - bar\n    a\n    b");
+        assertStripped(indented, "foo bar a b");
+    }
+
+    @Test
+    public void textContentHtmlInList() {
+        var block = "- <div>\n  foo\n  </div>\n- bar";
+        assertCompact(block, "- <div>\n  foo\n  </div>\n- bar");
+        assertSeparate(block, "- <div>\n  foo\n  </div>\n- bar");
+        assertStripped(block, "<div> foo </div> bar");
+
+        var inline = "- foo <a\n  href=\"/bar\">bar</a>";
+        assertCompact(inline, "- foo <a\n  href=\"/bar\">bar</a>");
+        assertSeparate(inline, "- foo <a\n  href=\"/bar\">bar</a>");
+        assertStripped(inline, "foo <a href=\"/bar\">bar</a>");
+    }
+
+    @Test
     public void textContentBreaks() {
         String s;
 

@@ -91,12 +91,7 @@ public class CoreTextContentNodeRenderer extends AbstractVisitor implements Node
 
     @Override
     public void visit(FencedCodeBlock fencedCodeBlock) {
-        var literal = stripTrailingNewline(fencedCodeBlock.getLiteral());
-        if (stripNewlines()) {
-            textContent.writeStripped(literal);
-        } else {
-            textContent.write(literal);
-        }
+        writeText(stripTrailingNewline(fencedCodeBlock.getLiteral()));
         textContent.block();
     }
 
@@ -144,12 +139,7 @@ public class CoreTextContentNodeRenderer extends AbstractVisitor implements Node
 
     @Override
     public void visit(IndentedCodeBlock indentedCodeBlock) {
-        var literal = stripTrailingNewline(indentedCodeBlock.getLiteral());
-        if (stripNewlines()) {
-            textContent.writeStripped(literal);
-        } else {
-            textContent.write(literal);
-        }
+        writeText(stripTrailingNewline(indentedCodeBlock.getLiteral()));
         textContent.block();
     }
 
@@ -232,7 +222,14 @@ public class CoreTextContentNodeRenderer extends AbstractVisitor implements Node
         if (stripNewlines()) {
             textContent.writeStripped(text);
         } else {
-            textContent.write(text);
+            // Write it line by line so that the prefix is written for all of the lines (e.g. for a
+            // code block within a list item)
+            var lines = text.split("\n", -1);
+            textContent.write(lines[0]);
+            for (int i = 1; i < lines.length; i++) {
+                textContent.line();
+                textContent.write(lines[i]);
+            }
         }
     }
 
