@@ -135,6 +135,7 @@ public class CoreTextContentNodeRenderer extends AbstractVisitor implements Node
     @Override
     public void visit(HtmlBlock htmlBlock) {
         writeText(htmlBlock.getLiteral());
+        textContent.block();
     }
 
     @Override
