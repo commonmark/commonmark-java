@@ -572,6 +572,14 @@ public class TextContentRendererTest {
     }
 
     @Test
+    public void textContentHtmlBlockFollowedByParagraph() {
+        var source = "<div>\nfoo\n</div>\n\nbar";
+        assertCompact(source, "<div>\nfoo\n</div>\nbar");
+        assertSeparate(source, "<div>\nfoo\n</div>\n\nbar");
+        assertStripped(source, "<div> foo </div> bar");
+    }
+
+    @Test
     public void testContentNestedLists() {
         var s =
                 """
