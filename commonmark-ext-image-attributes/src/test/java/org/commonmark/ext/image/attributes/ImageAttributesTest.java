@@ -142,6 +142,15 @@ public class ImageAttributesTest extends RenderingTestCase {
     }
 
     @Test
+    public void renderingTwiceKeepsAttributes() {
+        Node document = PARSER.parse("![text](/url.png){height=5}");
+        String expected = "<p><img src=\"/url.png\" alt=\"text\" height=\"5\" /></p>\n";
+
+        assertThat(RENDERER.render(document)).isEqualTo(expected);
+        assertThat(RENDERER.render(document)).isEqualTo(expected);
+    }
+
+    @Test
     public void sourceSpans() {
         Parser parser =
                 Parser.builder()
