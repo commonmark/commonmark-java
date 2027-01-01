@@ -114,6 +114,30 @@ public class FootnotesTest {
     }
 
     @Test
+    public void testDefContainsMultipleParagraphsInContainers() {
+        // The continuation indent is relative to where the definition's container starts
+        for (var input :
+                List.of(
+                        "> > [^1]: footnote p1\n> >\n> >     footnote p2\n",
+                        "- - [^1]: footnote p1\n\n        footnote p2\n",
+                        "10. [^1]: footnote p1\n\n        footnote p2\n")) {
+            var def = find(PARSER.parse(input), FootnoteDefinition.class);
+            var p1 = (Paragraph) def.getFirstChild();
+            assertText("footnote p1", p1.getFirstChild());
+            assertThat(p1.getNext()).as("input: " + input).isInstanceOf(Paragraph.class);
+            assertText("footnote p2", p1.getNext().getFirstChild());
+        }
+    }
+
+    @Test
+    public void testDefContainsIndentedCodeInBlockQuote() {
+        var doc = PARSER.parse("> [^1]: footnote\n>\n>         code\n");
+        var def = find(doc, FootnoteDefinition.class);
+        var code = (IndentedCodeBlock) def.getLastChild();
+        assertThat(code.getLiteral()).isEqualTo("code\n");
+    }
+
+    @Test
     public void testDefFollowedByParagraph() {
         var doc = PARSER.parse("[^1]: footnote\n\nnormal paragraph\n");
         var def = find(doc, FootnoteDefinition.class);
